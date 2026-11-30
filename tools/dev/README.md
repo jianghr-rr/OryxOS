@@ -187,7 +187,7 @@ export ORYXOS_JAVA_HOME=/Users/jianghaoran/jikeshijian/.oryxos-course/tools/jdk-
 /Users/jianghaoran/github/OryxOS/tools/dev/mvnw -B -ntp test -Dgroups=us3-memory
 ```
 
-本组20项，无需凭证：真实MD/SQLite、回环Mem0协议夹具、统一工具链、Session归档和ONE_SHOT迟到收尾。
+本组28项（含spec 011补齐的第22节 `LongTermMemoryTest` 3项、`MemoryToolsTest` 3项、`MemoryServiceTest` 2项），无需凭证：真实MD/SQLite、回环Mem0协议夹具、无缓存写后立读、归档专属截断保核心、显式记忆工具与USER.md只读边界、统一门面与PromptBuilder集成、统一工具链、Session归档和ONE_SHOT迟到收尾。
 全量clean verify为81项/23类，0失败/错误/跳过；93个必跑登记含12个跨标签重叠项。
 源码/依赖/基础镜像固定，但Docker daemon不可用，应用镜像digest未核实，T051仍未完成；T057/T058也未完成。
 真实服务配置、运行与显式重启测试命令见[tools/mem0](../mem0/README.md)。real-mem0仅转发MEM0_API_KEY，

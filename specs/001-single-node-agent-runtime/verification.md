@@ -38,7 +38,7 @@
 | us1-contract | ProviderRoutingTest、ProviderToolSchemaTest、ProviderAuditTest、ProviderProtocolTest、ProviderAdmissionTest、ProviderArchitectureGuardTest、ProviderSmokeTest、AgentCatalogContractTest、AgentStatusTest、StructuredLogAuditTest | T019、T026 |
 | us2-loop | ReActLoopTest、ContextLoaderTest、PromptBuilderTest、ToolExecutorTest、AgentServiceTest（spec 006 由 ReActContractTest 拆分并补齐）、FailurePolicyContractTest、SessionRuntimeContractTest、ToolSafetyContractTest、EarlyCliLoopIntegrationTest、DeadlineRaceTest | T041、T043 |
 | deadline-boundary | DeadlineRaceTest、FailurePolicyContractTest | T043 |
-| us3-memory | MemoryContractTest、SessionContractTest、Mem0ProtocolContractTest、MemoryFacadeIntegrationTest | T045、T056 |
+| us3-memory | MemoryContractTest、LongTermMemoryTest、MemoryToolsTest、MemoryServiceTest（spec 011 补齐第 22 节 Memory 验收 harness，共 28 项）、SessionContractTest、Mem0ProtocolContractTest、MemoryFacadeIntegrationTest | T045、T056、spec 011 |
 | us4-tools | ToolsContractTest、NotifyContractTest、WebhookNotifyAdapterTest、NotifyToolsTest（spec 009 补齐第 19 节）、McpContractTest、OryxToolContractTest、ToolRegistryTest、FileToolsTest、ShellToolsTest、HttpToolsTest、McpClientServiceTest、McpToolAdapterTest（spec 010 补齐第 20 节 Tool 验收 harness，共 53 项）、ToolIntegrationTest、AgentCatalogContractTest（US4方法） | T059、T069、spec 009、spec 010 |
 | us5-cli | CliOperationsTest、CliRuntimeContractTest、SessionManagerTest、SessionRepositoryTest（spec 008 补齐第 18 节会话验收 harness，共 22 项） | T073本批子集、T090、spec 008 |
 | us5-admin | AdminPageContractTest（本地已登记）；另有实际浏览器测试页 | T091、T092本地子集，非T095整体 |

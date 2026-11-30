@@ -365,6 +365,32 @@
           ]
         },
         {
+          "module": "oryxos-memory",
+          "class": "io.github.oryxlabs.oryxos.memory.LongTermMemoryTest",
+          "methods": [
+            "truncationOnlyTrimsArchival_preservesCoreMemoryIntact",
+            "writtenEntryIsImmediatelyReadable_noCachingAllowed",
+            "scopeRoutesToCorrectSection_andRecallSearchesArchivalOnly"
+          ]
+        },
+        {
+          "module": "oryxos-memory",
+          "class": "io.github.oryxlabs.oryxos.memory.tool.MemoryToolsTest",
+          "methods": [
+            "saveMemory_defaultsToArchivalWhenScopeOmitted",
+            "saveMemory_routesExplicitCoreAndArchivalScopes_withoutModifyingUserMd",
+            "recallMemory_returnsFriendlyMessageOnMissWithoutThrowing"
+          ]
+        },
+        {
+          "module": "oryxos-memory",
+          "class": "io.github.oryxlabs.oryxos.memory.MemoryServiceTest",
+          "methods": [
+            "buildContext_combinesCoreAndSessionHistoryWithoutUnboundedArchival",
+            "buildContext_isolatesPromptFromBackendChoiceAndBlocksSecrets"
+          ]
+        },
+        {
           "module": "oryxos-boot",
           "class": "io.github.oryxlabs.oryxos.boot.MemoryFacadeIntegrationTest",
           "methods": [
