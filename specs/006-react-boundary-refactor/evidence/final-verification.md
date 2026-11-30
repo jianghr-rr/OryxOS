@@ -34,3 +34,5 @@
 | 修复后 `-Dgroups=kernel-soak-harness` | PASS（5/5） |
 | 反向验证：临时改为 20 | 同一断言失败，`but was <355>`；失败类型同为 `PROVIDER_CONNECTION` / `PROVIDER_UNAVAILABLE` / `HTTP_CONNECTION`；验证后已恢复为 2048 |
 | 修复后全量 `clean verify` | `BUILD SUCCESS`，boot 117 项全部通过 |
+
+线上部署验收见 [deployment-verification.md](deployment-verification.md)。

@@ -41,6 +41,7 @@
 | us3-memory | MemoryContractTest、LongTermMemoryTest、MemoryToolsTest、MemoryServiceTest（spec 011 补齐第 22 节 Memory 验收 harness，共 28 项）、SessionContractTest、Mem0ProtocolContractTest、MemoryFacadeIntegrationTest | T045、T056、spec 011 |
 | us4-tools | ToolsContractTest、NotifyContractTest、WebhookNotifyAdapterTest、NotifyToolsTest（spec 009 补齐第 19 节）、McpContractTest、OryxToolContractTest、ToolRegistryTest、FileToolsTest、ShellToolsTest、HttpToolsTest、McpClientServiceTest、McpToolAdapterTest（spec 010 补齐第 20 节）、WhitelistSandboxTest 及四类工具零 IO 沙箱拦截回归（spec 012 补齐第 24 节，共 63 项）、ToolIntegrationTest、AgentCatalogContractTest（US4方法） | T059、T069、spec 009、spec 010、spec 012 |
 | us5-schedules | ScheduleIntegrationTest（16项）、ScheduleStorageContractTest（2项）、AgentSchedulerTest（6项）与 SpringScheduleAdapterTest（2项，spec 013 补齐第 25 节定时任务验收 harness，共 26 项） | T082、T083、spec 013 |
+| us5-http-api | HttpApiContractTest（14项）、DeadlineRaceTest（1项）、SessionApiControllerTest（5项）、GlobalExceptionHandlerTest（4项）与 WebSmokeIT（2项，spec 014 补齐第 26 节 Web Service 验收 harness，共 26 项） | T084–T089、spec 014 |
 | us5-cli | CliOperationsTest、CliRuntimeContractTest、SessionManagerTest、SessionRepositoryTest（spec 008 补齐第 18 节会话验收 harness，共 22 项） | T073本批子集、T090、spec 008 |
 | us5-admin | AdminPageContractTest（本地已登记）；另有实际浏览器测试页 | T091、T092本地子集，非T095整体 |
 | us5-cli-process | CliCommandsIT（独立main/JAR，3项） | T095发行CLI；浏览器另取证 |

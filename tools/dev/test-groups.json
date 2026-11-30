@@ -734,6 +734,35 @@
           "methods": [
             "completedModelStillExpiresCallerWhileFinalRecordingIsBlocked"
           ]
+        },
+        {
+          "module": "oryxos-web",
+          "class": "io.github.oryxlabs.oryxos.web.SessionApiControllerTest",
+          "methods": [
+            "sendMessage_exceeding32KbUtf8_rejectedWithoutDelegating",
+            "sendMessage_blankOrInvalidInput_returns400WithoutDelegating",
+            "sendMessage_sessionNotFound_returns404",
+            "sendMessage_validRequest_delegatesExactlyOnce",
+            "getHistory_limitExceeding100_returns400WithoutDelegating"
+          ]
+        },
+        {
+          "module": "oryxos-web",
+          "class": "io.github.oryxlabs.oryxos.web.GlobalExceptionHandlerTest",
+          "methods": [
+            "internalExceptionDetails_mustNeverLeakIn500Response",
+            "knownDomainErrors_mapToContractStatusAndEnvelope",
+            "malformedRequestBody_returns400InvalidInputEnvelope",
+            "businessErrorContainingRegisteredSecret_isRedacted"
+          ]
+        },
+        {
+          "module": "oryxos-boot",
+          "class": "io.github.oryxlabs.oryxos.boot.WebSmokeIT",
+          "methods": [
+            "coreReadEndpointsAndJpaWiring_reachableWithoutExternalModel",
+            "adminConsoleAndOpenApiDocs_servedByRealWebContext"
+          ]
         }
       ]
     },
