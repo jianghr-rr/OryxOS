@@ -255,7 +255,7 @@ export ORYXOS_JAVA_HOME=/absolute/path/to/jdk-21/Contents/Home
 ./tools/dev/mvnw -B -ntp clean verify
 ```
 
-调度组18项，全量136个唯一测试；旧组和真实模式门禁不变。真实CLI serve/gateway会注册有效文件任务，chat不会。
+调度组26项（含原有 `ScheduleIntegrationTest` 16项、`ScheduleStorageContractTest` 2项，及 spec 013 补齐的第25节核心验收 harness `AgentSchedulerTest` 6项与 `SpringScheduleAdapterTest` 2项）；旧组和真实模式门禁不变。真实CLI serve/gateway会注册有效文件任务，chat不会。
 启停状态保存在SQLite，文件enabled只用于首次创建；无停机补跑。运行控制HTTP/页面入口还未实现。
 配置与执行步骤见[quickstart](../../specs/001-single-node-agent-runtime/quickstart.md#us5-第二批运行文件调度)，
 [本地证据](../../specs/001-single-node-agent-runtime/evidence/US5-second-batch-local.md)包含测试输入、结果与边界。

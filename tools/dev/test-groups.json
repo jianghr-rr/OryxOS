@@ -676,6 +676,26 @@
           ]
         },
         {
+          "module": "oryxos-core",
+          "class": "io.github.oryxlabs.oryxos.core.schedule.AgentSchedulerTest",
+          "methods": [
+            "registerAll_passesConfiguredCronAndExplicitTimezoneToTimer",
+            "previousRunStillActive_skipsCurrentTriggerWithoutQueuing",
+            "taskThrowsException_doesNotPropagateAndReleasesLock",
+            "recordingFailure_propagatesAndStillReleasesLock",
+            "scheduledTrigger_usesFixedSchedulerIdentityAndUnifiedAgentServiceIngress",
+            "emptySchedules_initializesCleanlyWithZeroRegistrations"
+          ]
+        },
+        {
+          "module": "oryxos-boot",
+          "class": "io.github.oryxlabs.oryxos.boot.schedule.SpringScheduleAdapterTest",
+          "methods": [
+            "cronTrigger_usesExplicitTimezoneInsteadOfHostDefault",
+            "closeRegistration_cancelsFutureAndClearsNextRunAt"
+          ]
+        },
+        {
           "module": "oryxos-storage",
           "class": "io.github.oryxlabs.oryxos.storage.ScheduleStorageContractTest",
           "methods": [
