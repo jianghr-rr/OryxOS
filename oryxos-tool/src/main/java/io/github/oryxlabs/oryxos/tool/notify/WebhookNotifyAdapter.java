@@ -7,8 +7,13 @@ import io.github.oryxlabs.oryxos.core.error.OryxError;
 import io.github.oryxlabs.oryxos.core.execution.ExecutionContext;
 import io.github.oryxlabs.oryxos.core.tool.ToolResult;
 import io.github.oryxlabs.oryxos.tool.http.ControlledHttpClient;
+import io.github.oryxlabs.oryxos.tool.sandbox.ActionType;
+import io.github.oryxlabs.oryxos.tool.sandbox.Sandbox;
+import io.github.oryxlabs.oryxos.tool.sandbox.SandboxAction;
+import io.github.oryxlabs.oryxos.tool.sandbox.WhitelistSandbox;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Core-stage {@link NotifyChannelAdapter} backed by generic HTTP webhooks.
@@ -22,15 +27,23 @@ public final class WebhookNotifyAdapter implements NotifyChannelAdapter {
   private static final Map<String, Object> DEFAULT_ACK = Map.of("mode", "http_2xx");
 
   private final ControlledHttpClient http;
+  private final Sandbox sandbox;
   private final ObjectMapper json = new ObjectMapper();
 
   public WebhookNotifyAdapter(ControlledHttpClient http) {
+    this(http, new WhitelistSandbox(null, null, http == null ? null : http.policy()));
+  }
+
+  public WebhookNotifyAdapter(ControlledHttpClient http, Sandbox sandbox) {
     this.http = http;
+    this.sandbox = Objects.requireNonNull(sandbox, "sandbox");
   }
 
   @Override
   public void authorize(NotifyTarget target) {
-    http.authorize(requireUrl(target));
+    String url = requireUrl(target);
+    sandbox.enforce(new SandboxAction(ActionType.HTTP_REQUEST, url));
+    http.authorize(url);
   }
 
   /** Backward-compatible overload delegating to {@link #authorize(NotifyTarget)}. */
@@ -41,6 +54,7 @@ public final class WebhookNotifyAdapter implements NotifyChannelAdapter {
   @Override
   public ToolResult send(NotifyTarget target, String content, ExecutionContext ctx) {
     String url = requireUrl(target);
+    sandbox.enforce(new SandboxAction(ActionType.HTTP_REQUEST, url));
     Map<String, String> headers = extractHeaders(target);
     Map<String, Object> payload = extractMap(target, "payload", DEFAULT_PAYLOAD);
     Map<String, Object> acknowledgement = extractMap(target, "acknowledgement", DEFAULT_ACK);

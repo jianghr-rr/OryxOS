@@ -50,6 +50,21 @@ public final class ProcessPolicy {
     return timeout;
   }
 
+  public void authorizeCommand(String rawCommand) {
+    try {
+      if (rawCommand == null || rawCommand.isBlank()) throw denied();
+      Path command = Path.of(rawCommand);
+      if (!command.isAbsolute()
+          || !commands.contains(command.normalize())
+          || !Files.isExecutable(command)
+          || Files.isDirectory(command)) throw denied();
+    } catch (OryxError e) {
+      throw e;
+    } catch (Exception e) {
+      throw denied();
+    }
+  }
+
   public Invocation authorize(Map<String, Object> args) {
     try {
       Path command = Path.of((String) args.get("command"));

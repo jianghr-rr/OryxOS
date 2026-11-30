@@ -4,6 +4,9 @@ import io.github.oryxlabs.oryxos.core.execution.ExecutionContext;
 import io.github.oryxlabs.oryxos.core.tool.OryxTool;
 import io.github.oryxlabs.oryxos.core.tool.ToolDescriptor;
 import io.github.oryxlabs.oryxos.core.tool.ToolResult;
+import io.github.oryxlabs.oryxos.tool.sandbox.ActionType;
+import io.github.oryxlabs.oryxos.tool.sandbox.Sandbox;
+import io.github.oryxlabs.oryxos.tool.sandbox.SandboxAction;
 import java.util.Map;
 
 /**
@@ -15,10 +18,17 @@ import java.util.Map;
 public final class NotifyTool implements OryxTool {
   private final NotificationTargetResolver targets;
   private final NotifyChannelAdapter adapter;
+  private final Sandbox sandbox;
 
   public NotifyTool(NotificationTargetResolver targets, NotifyChannelAdapter adapter) {
+    this(targets, adapter, null);
+  }
+
+  public NotifyTool(
+      NotificationTargetResolver targets, NotifyChannelAdapter adapter, Sandbox sandbox) {
     this.targets = targets;
     this.adapter = adapter;
+    this.sandbox = sandbox;
   }
 
   @Override
@@ -39,14 +49,21 @@ public final class NotifyTool implements OryxTool {
 
   @Override
   public void authorize(Map<String, Object> a, ExecutionContext c) {
-    adapter.authorize(targets.resolve(c.agent(), a.get("targetName")).toNotifyTarget());
+    NotifyTarget target = targets.resolve(c.agent(), a.get("targetName")).toNotifyTarget();
+    enforceSandbox(target);
+    adapter.authorize(target);
   }
 
   @Override
   public ToolResult execute(Map<String, Object> a, ExecutionContext c) {
-    return adapter.send(
-        targets.resolve(c.agent(), a.get("targetName")).toNotifyTarget(),
-        (String) a.get("content"),
-        c);
+    NotifyTarget target = targets.resolve(c.agent(), a.get("targetName")).toNotifyTarget();
+    enforceSandbox(target);
+    return adapter.send(target, (String) a.get("content"), c);
+  }
+
+  private void enforceSandbox(NotifyTarget target) {
+    if (sandbox != null && target.config().get("url") instanceof String url && !url.isBlank()) {
+      sandbox.enforce(new SandboxAction(ActionType.HTTP_REQUEST, url));
+    }
   }
 }

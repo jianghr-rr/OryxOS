@@ -3,16 +3,27 @@ package io.github.oryxlabs.oryxos.tool.file;
 import io.github.oryxlabs.oryxos.core.error.OryxError;
 import io.github.oryxlabs.oryxos.core.execution.ExecutionContext;
 import io.github.oryxlabs.oryxos.core.tool.*;
+import io.github.oryxlabs.oryxos.tool.sandbox.ActionType;
+import io.github.oryxlabs.oryxos.tool.sandbox.Sandbox;
+import io.github.oryxlabs.oryxos.tool.sandbox.SandboxAction;
+import io.github.oryxlabs.oryxos.tool.sandbox.WhitelistSandbox;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.Map;
+import java.util.Objects;
 
 public final class WriteFileTool implements OryxTool {
   private final FileAccessPolicy policy;
+  private final Sandbox sandbox;
 
   public WriteFileTool(FileAccessPolicy policy) {
+    this(policy, new WhitelistSandbox(policy, null, null));
+  }
+
+  public WriteFileTool(FileAccessPolicy policy, Sandbox sandbox) {
     this.policy = policy;
+    this.sandbox = Objects.requireNonNull(sandbox, "sandbox");
   }
 
   public ToolDescriptor descriptor() {
@@ -31,12 +42,15 @@ public final class WriteFileTool implements OryxTool {
   }
 
   public void authorize(Map<String, Object> a, ExecutionContext c) {
-    policy.authorize((String) a.get("path"), true);
+    String rawPath = (String) a.get("path");
+    sandbox.enforce(new SandboxAction(ActionType.FILE_WRITE, rawPath));
+    policy.authorize(rawPath, true);
     if (c.redactor().containsSecret((String) a.get("content")))
       throw new OryxError("TARGET_DENIED", "Known credentials cannot be written by ordinary tools");
   }
 
   public ToolResult execute(Map<String, Object> a, ExecutionContext c) {
+    sandbox.enforce(new SandboxAction(ActionType.FILE_WRITE, (String) a.get("path")));
     Path temp = null;
     boolean publishing = false;
     try {

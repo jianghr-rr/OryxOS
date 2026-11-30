@@ -1,7 +1,7 @@
 package io.github.oryxlabs.oryxos.core.error;
 
 /** Only controlled messages belong here; never attach raw external/config exceptions. */
-public final class OryxError extends RuntimeException {
+public class OryxError extends RuntimeException {
   private final String code;
 
   public OryxError(String code, String safeMessage) {

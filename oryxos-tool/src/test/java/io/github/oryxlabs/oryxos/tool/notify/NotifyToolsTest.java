@@ -17,6 +17,10 @@ import io.github.oryxlabs.oryxos.core.tool.ToolExecutor;
 import io.github.oryxlabs.oryxos.core.tool.ToolResult;
 import io.github.oryxlabs.oryxos.tool.ToolRegistry;
 import io.github.oryxlabs.oryxos.tool.policy.ToolPolicy;
+import io.github.oryxlabs.oryxos.tool.sandbox.ActionType;
+import io.github.oryxlabs.oryxos.tool.sandbox.Sandbox;
+import io.github.oryxlabs.oryxos.tool.sandbox.SandboxAction;
+import io.github.oryxlabs.oryxos.tool.sandbox.SandboxViolationException;
 import io.github.oryxlabs.oryxos.tool.support.ToolFixture;
 import io.github.oryxlabs.oryxos.tool.validation.ToolArgumentValidator;
 import java.nio.file.Path;
@@ -221,6 +225,53 @@ class NotifyToolsTest {
       assertEquals(ToolResult.Outcome.DENIED, denied.result().outcome());
       assertEquals(3, audit.size());
       assertEquals("DENIED", audit.get(2).status());
+    }
+  }
+
+  @Test
+  @DisplayName("接线回归：NotifyTools 被 Sandbox 拦截时不触发 webhook 发送")
+  void notify_sandboxDenialPreventsWebhookDelivery() throws Exception {
+    try (var fixture = new ToolFixture(root)) {
+      fixture.tools = List.of("notify");
+      fixture.notifications =
+          Map.of(
+              "ops",
+              new AgentProfile.Notification(
+                  "${BLOCKED_HOOK}", Map.of("content", "$CONTENT"), Map.of("mode", "http_2xx")));
+      var ctx = fixture.context("digest");
+      var adapter = new RecordingAdapter();
+      var resolver =
+          new NotificationTargetResolver(
+              List.of(ctx.agent()),
+              new SecretResolver(
+                  Map.of("BLOCKED_HOOK", "https://blocked.example.test/hook"),
+                  root.resolve("none"),
+                  ctx.redactor()));
+      var observed = new ArrayList<SandboxAction>();
+      Sandbox denyingSandbox =
+          action -> {
+            observed.add(action);
+            throw new SandboxViolationException("Webhook domain denied by test sandbox");
+          };
+      var tool = new NotifyTool(resolver, adapter, denyingSandbox);
+
+      assertThrows(
+          SandboxViolationException.class,
+          () -> tool.execute(Map.of("content", "daily alert"), ctx));
+      assertEquals(List.of(), adapter.events);
+      assertEquals(
+          List.of(new SandboxAction(ActionType.HTTP_REQUEST, "https://blocked.example.test/hook")),
+          observed);
+
+      var audit = new ArrayList<ToolCallRecord>();
+      var executor = newExecutor(tool, audit);
+      String argsJson = new ObjectMapper().writeValueAsString(Map.of("content", "daily alert"));
+      var denied = executor.execute(ctx, new ToolCall("call-sbx", "notify", "notify", argsJson));
+      assertEquals(ToolResult.Outcome.DENIED, denied.result().outcome());
+      assertEquals("TARGET_DENIED", denied.result().errorCode());
+      assertEquals(List.of(), adapter.events);
+      assertEquals(1, audit.size());
+      assertEquals("DENIED", audit.get(0).status());
     }
   }
 }

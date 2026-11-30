@@ -8,10 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sun.net.httpserver.HttpServer;
 import io.github.oryxlabs.oryxos.core.error.OryxError;
 import io.github.oryxlabs.oryxos.core.tool.ToolResult;
+import io.github.oryxlabs.oryxos.tool.sandbox.ActionType;
+import io.github.oryxlabs.oryxos.tool.sandbox.Sandbox;
+import io.github.oryxlabs.oryxos.tool.sandbox.SandboxAction;
+import io.github.oryxlabs.oryxos.tool.sandbox.SandboxViolationException;
 import io.github.oryxlabs.oryxos.tool.support.ToolFixture;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -145,6 +150,40 @@ class HttpToolsTest {
                       Map.of("url", denied.url("/blocked"), "jsonBody", Map.of("k", "v")), ctx));
       assertEquals("TARGET_DENIED", blocked.code());
       assertEquals(0, denied.calls.get());
+    }
+  }
+
+  @Test
+  @DisplayName("接线回归：HttpTools 被 Sandbox 拦截时不发生真实网络请求")
+  void httpTools_sandboxDenialPreventsAnyNetworkIo() throws Exception {
+    try (var fixture = new ToolFixture(root);
+        var server = new LocalHttpServer();
+        var http =
+            new ControlledHttpClient(new HttpTargetPolicy(List.of(server.target())), 2, 2, 65536)) {
+      var observed = new ArrayList<SandboxAction>();
+      Sandbox denyingSandbox =
+          action -> {
+            observed.add(action);
+            throw new SandboxViolationException("HTTP denied by test sandbox");
+          };
+      var getTool = new HttpGetTool(http, denyingSandbox);
+      var postTool = new HttpPostTool(http, denyingSandbox);
+      var ctx = fixture.context("weather");
+
+      String getUrl = server.url("/blocked-get");
+      String postUrl = server.url("/blocked-post");
+      assertThrows(
+          SandboxViolationException.class, () -> getTool.execute(Map.of("url", getUrl), ctx));
+      assertThrows(
+          SandboxViolationException.class,
+          () -> postTool.execute(Map.of("url", postUrl, "jsonBody", Map.of("k", "v")), ctx));
+
+      assertEquals(0, server.calls.get());
+      assertEquals(
+          List.of(
+              new SandboxAction(ActionType.HTTP_REQUEST, getUrl),
+              new SandboxAction(ActionType.HTTP_REQUEST, postUrl)),
+          observed);
     }
   }
 }
