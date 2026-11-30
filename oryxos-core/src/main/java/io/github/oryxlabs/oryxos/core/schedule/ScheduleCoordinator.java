@@ -9,11 +9,14 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * One lock per configured schedule, shared by automatic and manual triggers until actual cleanup.
  */
 public final class ScheduleCoordinator implements AutoCloseable {
+  private static final Logger LOG = LoggerFactory.getLogger(ScheduleCoordinator.class);
   public static final String SYSTEM_USER = "oryxos-scheduler";
 
   public record Attempt(ScheduleEvent event, AgentService.Handle execution) {}
@@ -280,8 +283,17 @@ public final class ScheduleCoordinator implements AutoCloseable {
       return new Attempt(recorded.get(), handle);
     } catch (RuntimeException error) {
       busy.remove(id);
-      if (error instanceof OryxError e && e.code().equals("RECORDING_FAILURE")) throw error;
+      if (error instanceof OryxError e && e.code().equals("RECORDING_FAILURE")) {
+        LOG.error("Scheduled task {} failed with code=RECORDING_FAILURE", id);
+        throw error;
+      }
       String code = error instanceof OryxError e ? e.code() : "EXECUTION_FAILED";
+      // Never log raw error messages or task prompts here because they may carry sensitive data.
+      LOG.error(
+          "Scheduled task {} failed with code={} exception={}",
+          id,
+          code,
+          error.getClass().getSimpleName());
       return skipped(
           id,
           kind,
