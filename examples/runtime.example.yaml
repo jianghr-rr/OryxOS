@@ -24,11 +24,14 @@ memory:
   backend: md
   archival_context_characters: 4000
 tools:
+  # Application-layer allowlist deterrence only (not OS/container/network strong isolation).
+  # Empty or omitted allowlists fail closed: nothing is permitted by default.
   file:
     allowed_read_paths: [agents/daily-tech-digest/skills]
     allowed_write_paths: []
   shell:
     # Check this interpreter on your machine; keep command and Agent instruction consistent.
+    # Empty allowed_commands denies all shell executions.
     allowed_commands: [/usr/bin/python3]
     allowed_script_paths: [agents/github-daily/scripts]
     timeout_seconds: 20
@@ -37,6 +40,7 @@ tools:
     # env: {GITHUB_TOKEN: '${GITHUB_TOKEN}'}
     # Only after adding the secret locally; never pass it via argv or Agent Markdown.
   http:
+    # Empty allowed_targets denies all HTTP and webhook notify requests.
     allowed_targets:
       - {scheme: https, host: weather.example.invalid, port: 443}
       - {scheme: https, host: notify.example.invalid, port: 443}

@@ -12,6 +12,8 @@ import io.github.oryxlabs.oryxos.tool.mcp.*;
 import io.github.oryxlabs.oryxos.tool.nativeext.*;
 import io.github.oryxlabs.oryxos.tool.notify.*;
 import io.github.oryxlabs.oryxos.tool.policy.*;
+import io.github.oryxlabs.oryxos.tool.sandbox.Sandbox;
+import io.github.oryxlabs.oryxos.tool.sandbox.WhitelistSandbox;
 import io.github.oryxlabs.oryxos.tool.shell.*;
 import io.github.oryxlabs.oryxos.tool.validation.ToolArgumentValidator;
 import java.util.*;
@@ -40,49 +42,65 @@ public class ToolConfiguration {
   }
 
   @Bean
-  ReadFileTool readFileTool(FileAccessPolicy p) {
-    return new ReadFileTool(p);
-  }
-
-  @Bean
-  WriteFileTool writeFileTool(FileAccessPolicy p) {
-    return new WriteFileTool(p);
-  }
-
-  @Bean
-  ListDirTool listDirTool(FileAccessPolicy p) {
-    return new ListDirTool(p);
-  }
-
-  @Bean
-  ShellTool shellTool(
+  ProcessPolicy processPolicy(
       WorkspaceHandle workspace, RuntimeConfiguration.LoadedRuntime loaded, Redactor redactor) {
-    return new ShellTool(
-        new ProcessPolicy(
-            workspace.root(),
-            rules(loaded, "shell"),
-            new SecretResolver(
-                System.getenv(), workspace.root().resolve("secrets.local.yaml"), redactor)));
+    return new ProcessPolicy(
+        workspace.root(),
+        rules(loaded, "shell"),
+        new SecretResolver(
+            System.getenv(), workspace.root().resolve("secrets.local.yaml"), redactor));
+  }
+
+  @Bean
+  HttpTargetPolicy httpTargetPolicy(RuntimeConfiguration.LoadedRuntime loaded) {
+    return HttpTargetPolicy.from(rules(loaded, "http"));
+  }
+
+  @Bean
+  Sandbox sandbox(
+      FileAccessPolicy filePolicy, ProcessPolicy processPolicy, HttpTargetPolicy httpPolicy) {
+    return new WhitelistSandbox(filePolicy, processPolicy, httpPolicy);
+  }
+
+  @Bean
+  ReadFileTool readFileTool(FileAccessPolicy p, Sandbox sandbox) {
+    return new ReadFileTool(p, sandbox);
+  }
+
+  @Bean
+  WriteFileTool writeFileTool(FileAccessPolicy p, Sandbox sandbox) {
+    return new WriteFileTool(p, sandbox);
+  }
+
+  @Bean
+  ListDirTool listDirTool(FileAccessPolicy p, Sandbox sandbox) {
+    return new ListDirTool(p, sandbox);
+  }
+
+  @Bean
+  ShellTool shellTool(ProcessPolicy policy, Sandbox sandbox) {
+    return new ShellTool(policy, sandbox);
   }
 
   @Bean(destroyMethod = "close")
-  ControlledHttpClient controlledHttpClient(RuntimeConfiguration.LoadedRuntime loaded) {
+  ControlledHttpClient controlledHttpClient(
+      HttpTargetPolicy httpPolicy, RuntimeConfiguration.LoadedRuntime loaded) {
     var r = rules(loaded, "http");
     return new ControlledHttpClient(
-        HttpTargetPolicy.from(r),
+        httpPolicy,
         SafeYaml.positive(r.getOrDefault("connect_timeout_seconds", 5), "HTTP connect"),
         SafeYaml.positive(r.getOrDefault("read_timeout_seconds", 20), "HTTP read"),
         SafeYaml.positive(r.getOrDefault("max_response_bytes", 65536), "HTTP response bound"));
   }
 
   @Bean
-  HttpGetTool httpGetTool(ControlledHttpClient http) {
-    return new HttpGetTool(http);
+  HttpGetTool httpGetTool(ControlledHttpClient http, Sandbox sandbox) {
+    return new HttpGetTool(http, sandbox);
   }
 
   @Bean
-  HttpPostTool httpPostTool(ControlledHttpClient http) {
-    return new HttpPostTool(http);
+  HttpPostTool httpPostTool(ControlledHttpClient http, Sandbox sandbox) {
+    return new HttpPostTool(http, sandbox);
   }
 
   @Bean
@@ -90,7 +108,8 @@ public class ToolConfiguration {
       ProviderConfiguration.LoadedAgents agents,
       WorkspaceHandle workspace,
       Redactor redactor,
-      ControlledHttpClient http) {
+      ControlledHttpClient http,
+      Sandbox sandbox) {
     var profiles =
         agents.catalog() == null
             ? List.<io.github.oryxlabs.oryxos.core.agent.AgentProfile>of()
@@ -103,7 +122,8 @@ public class ToolConfiguration {
             profiles,
             new SecretResolver(
                 System.getenv(), workspace.root().resolve("secrets.local.yaml"), redactor)),
-        new WebhookNotifyAdapter(http));
+        new WebhookNotifyAdapter(http, sandbox),
+        sandbox);
   }
 
   @Bean

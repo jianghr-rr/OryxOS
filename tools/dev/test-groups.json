@@ -456,7 +456,8 @@
             "notify_failsExplicitlyWhenNotifyChannelsNotConfigured",
             "notify_usesDefaultChannelWhenTargetNameOmitted",
             "notify_enforcesAuthorizationStrictlyBeforeSend",
-            "notify_worksWithCustomAdapterAndWritesToolAudit"
+            "notify_worksWithCustomAdapterAndWritesToolAudit",
+            "notify_sandboxDenialPreventsWebhookDelivery"
           ]
         },
         {
@@ -500,7 +501,8 @@
           "class": "io.github.oryxlabs.oryxos.tool.file.FileToolsTest",
           "methods": [
             "fileTools_readWriteAndListWithinAllowedPaths",
-            "fileTools_rejectOutOfBoundsPathsTraversalAndSymlinks"
+            "fileTools_rejectOutOfBoundsPathsTraversalAndSymlinks",
+            "fileTools_sandboxDenialPreventsAnyFileIo"
           ]
         },
         {
@@ -508,7 +510,8 @@
           "class": "io.github.oryxlabs.oryxos.tool.shell.ShellToolsTest",
           "methods": [
             "shell_executesAllowedCommandAndTrustedScript",
-            "shell_rejectsDisallowedCommandAndInlineFlag"
+            "shell_rejectsDisallowedCommandAndInlineFlag",
+            "shell_sandboxDenialPreventsProcessExecution"
           ]
         },
         {
@@ -517,7 +520,20 @@
           "methods": [
             "httpGet_fetchesResponseFromAllowedTarget",
             "httpGet_blocksDisallowedDomainWithoutNetworkIo",
-            "httpPost_sendsJsonToAllowedTargetAndBlocksDisallowedDomain"
+            "httpPost_sendsJsonToAllowedTargetAndBlocksDisallowedDomain",
+            "httpTools_sandboxDenialPreventsAnyNetworkIo"
+          ]
+        },
+        {
+          "module": "oryxos-tool",
+          "class": "io.github.oryxlabs.oryxos.tool.sandbox.WhitelistSandboxTest",
+          "methods": [
+            "filePath_allowsInsideRootAndRejectsOutsideRoot",
+            "relativePathTraversal_mustBeBlocked",
+            "shellCommand_handlesAllowedRejectedLeadingWhitespaceAndCaseVariants",
+            "wildcardDomain_cannotBeBypassedByLookalikeDomain",
+            "emptyAllowlists_denyAllActionsFailClosed",
+            "policyBackedSandbox_enforcesReadWriteSeparationAndAuditsViaToolExecutor"
           ]
         },
         {

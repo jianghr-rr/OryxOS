@@ -85,6 +85,10 @@ public final class ControlledHttpClient implements AutoCloseable {
             .build();
   }
 
+  public HttpTargetPolicy policy() {
+    return policy;
+  }
+
   public URI authorize(String value) {
     return policy.authorize(value);
   }

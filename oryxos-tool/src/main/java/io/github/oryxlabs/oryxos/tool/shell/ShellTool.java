@@ -2,6 +2,10 @@ package io.github.oryxlabs.oryxos.tool.shell;
 
 import io.github.oryxlabs.oryxos.core.execution.ExecutionContext;
 import io.github.oryxlabs.oryxos.core.tool.*;
+import io.github.oryxlabs.oryxos.tool.sandbox.ActionType;
+import io.github.oryxlabs.oryxos.tool.sandbox.Sandbox;
+import io.github.oryxlabs.oryxos.tool.sandbox.SandboxAction;
+import io.github.oryxlabs.oryxos.tool.sandbox.WhitelistSandbox;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -10,9 +14,15 @@ import java.util.concurrent.*;
 
 public final class ShellTool implements OryxTool {
   private final ProcessPolicy policy;
+  private final Sandbox sandbox;
 
   public ShellTool(ProcessPolicy policy) {
+    this(policy, new WhitelistSandbox(null, policy, null));
+  }
+
+  public ShellTool(ProcessPolicy policy, Sandbox sandbox) {
     this.policy = policy;
+    this.sandbox = Objects.requireNonNull(sandbox, "sandbox");
   }
 
   public ToolDescriptor descriptor() {
@@ -31,10 +41,12 @@ public final class ShellTool implements OryxTool {
   }
 
   public void authorize(Map<String, Object> a, ExecutionContext c) {
+    sandbox.enforce(new SandboxAction(ActionType.SHELL_COMMAND, (String) a.get("command")));
     policy.authorize(a);
   }
 
   public ToolResult execute(Map<String, Object> a, ExecutionContext c) {
+    sandbox.enforce(new SandboxAction(ActionType.SHELL_COMMAND, (String) a.get("command")));
     var invocation = policy.authorize(a);
     Process process = null;
     ExecutorService drains = Executors.newVirtualThreadPerTaskExecutor();

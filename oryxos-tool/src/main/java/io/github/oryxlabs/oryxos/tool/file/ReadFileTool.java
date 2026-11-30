@@ -2,15 +2,26 @@ package io.github.oryxlabs.oryxos.tool.file;
 
 import io.github.oryxlabs.oryxos.core.execution.ExecutionContext;
 import io.github.oryxlabs.oryxos.core.tool.*;
+import io.github.oryxlabs.oryxos.tool.sandbox.ActionType;
+import io.github.oryxlabs.oryxos.tool.sandbox.Sandbox;
+import io.github.oryxlabs.oryxos.tool.sandbox.SandboxAction;
+import io.github.oryxlabs.oryxos.tool.sandbox.WhitelistSandbox;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.Map;
+import java.util.Objects;
 
 public final class ReadFileTool implements OryxTool {
   private final FileAccessPolicy policy;
+  private final Sandbox sandbox;
 
   public ReadFileTool(FileAccessPolicy policy) {
+    this(policy, new WhitelistSandbox(policy, null, null));
+  }
+
+  public ReadFileTool(FileAccessPolicy policy, Sandbox sandbox) {
     this.policy = policy;
+    this.sandbox = Objects.requireNonNull(sandbox, "sandbox");
   }
 
   static final String SCHEMA =
@@ -26,11 +37,15 @@ public final class ReadFileTool implements OryxTool {
   }
 
   public void authorize(Map<String, Object> a, ExecutionContext c) {
-    policy.authorize((String) a.get("path"), false);
+    String rawPath = (String) a.get("path");
+    sandbox.enforce(new SandboxAction(ActionType.FILE_READ, rawPath));
+    policy.authorize(rawPath, false);
   }
 
   public ToolResult execute(Map<String, Object> a, ExecutionContext c) {
-    var path = policy.authorize((String) a.get("path"), false);
+    String rawPath = (String) a.get("path");
+    sandbox.enforce(new SandboxAction(ActionType.FILE_READ, rawPath));
+    var path = policy.authorize(rawPath, false);
     c.dispatcher().check();
     try (var in = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
       byte[] bytes = in.readNBytes(65537);

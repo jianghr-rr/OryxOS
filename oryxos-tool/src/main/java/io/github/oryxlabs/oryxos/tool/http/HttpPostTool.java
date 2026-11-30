@@ -3,14 +3,25 @@ package io.github.oryxlabs.oryxos.tool.http;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.oryxlabs.oryxos.core.execution.ExecutionContext;
 import io.github.oryxlabs.oryxos.core.tool.*;
+import io.github.oryxlabs.oryxos.tool.sandbox.ActionType;
+import io.github.oryxlabs.oryxos.tool.sandbox.Sandbox;
+import io.github.oryxlabs.oryxos.tool.sandbox.SandboxAction;
+import io.github.oryxlabs.oryxos.tool.sandbox.WhitelistSandbox;
 import java.util.Map;
+import java.util.Objects;
 
 public final class HttpPostTool implements OryxTool {
   private final ControlledHttpClient http;
+  private final Sandbox sandbox;
   private final ObjectMapper json = new ObjectMapper();
 
   public HttpPostTool(ControlledHttpClient http) {
+    this(http, new WhitelistSandbox(null, null, http == null ? null : http.policy()));
+  }
+
+  public HttpPostTool(ControlledHttpClient http, Sandbox sandbox) {
     this.http = http;
+    this.sandbox = Objects.requireNonNull(sandbox, "sandbox");
   }
 
   public ToolDescriptor descriptor() {
@@ -29,10 +40,14 @@ public final class HttpPostTool implements OryxTool {
   }
 
   public void authorize(Map<String, Object> a, ExecutionContext c) {
-    http.authorize((String) a.get("url"));
+    String url = (String) a.get("url");
+    sandbox.enforce(new SandboxAction(ActionType.HTTP_REQUEST, url));
+    http.authorize(url);
   }
 
   public ToolResult execute(Map<String, Object> a, ExecutionContext c) {
+    String url = (String) a.get("url");
+    sandbox.enforce(new SandboxAction(ActionType.HTTP_REQUEST, url));
     String body;
     try {
       body = json.writeValueAsString(a.get("jsonBody"));
@@ -41,7 +56,7 @@ public final class HttpPostTool implements OryxTool {
           ToolResult.Outcome.ERROR, "INVALID_ARGUMENTS", "Cannot encode JSON body");
     }
     try {
-      var reply = http.exchange("POST", (String) a.get("url"), Map.of(), body, c);
+      var reply = http.exchange("POST", url, Map.of(), body, c);
       boolean ok = reply.status() >= 200 && reply.status() < 300;
       return new ToolResult(
           ok ? ToolResult.Outcome.SUCCESS : ToolResult.Outcome.ERROR,
