@@ -270,7 +270,7 @@ cd /Users/jianghaoran/github/OryxOS
 python3 tools/dev/verify-foundation.py
 ```
 
-us5-http-api登记15项，其中一个实际HTTP用例等待60秒。隔离入口验证本次XML的方法清单，不复用旧报告。
+us5-http-api登记26项（含原有 `HttpApiContractTest` 14项、`DeadlineRaceTest` 1项，及 spec 014 补齐的第26节 Web Service 验收 harness `SessionApiControllerTest` 5项、`GlobalExceptionHandlerTest` 4项与 `WebSmokeIT` 2项），其中一个实际HTTP用例等待60秒。隔离入口验证本次XML的方法清单，不复用旧报告。
 最终151测试/33类通过；这不替代真实模型、Mem0、通知或MCP验收，也不代表管理台/完整CLI完成。
 打包黑盒现在要求health返回真实READY/PAUSED_RECORDING和200/503，而不是旧F0的404；其他进程锁、轻命令、幂等init和坏库断言保留。
 详见specs/001-single-node-agent-runtime/evidence/US5-third-batch-local.md。
