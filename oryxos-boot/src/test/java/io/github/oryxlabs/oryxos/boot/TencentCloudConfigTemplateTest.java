@@ -11,6 +11,8 @@ import io.github.oryxlabs.oryxos.core.error.OryxError;
 import io.github.oryxlabs.oryxos.core.security.Redactor;
 import io.github.oryxlabs.oryxos.core.security.SecretResolver;
 import io.github.oryxlabs.oryxos.core.workspace.WorkspaceHandle;
+import io.github.oryxlabs.oryxos.memory.tool.RecallMemoryTool;
+import io.github.oryxlabs.oryxos.memory.tool.SaveMemoryTool;
 import io.github.oryxlabs.oryxos.tool.ToolRegistry;
 import io.github.oryxlabs.oryxos.tool.http.ControlledHttpClient;
 import io.github.oryxlabs.oryxos.tool.http.HttpGetTool;
@@ -131,7 +133,9 @@ class TencentCloudConfigTemplateTest {
           new ToolRegistry(
               List.of(
                   retry.apply(new HttpGetTool(http)),
-                  retry.apply(new NotifyTool(resolver, new WebhookNotifyAdapter(http)))),
+                  retry.apply(new NotifyTool(resolver, new WebhookNotifyAdapter(http))),
+                  retry.apply(new SaveMemoryTool(null)),
+                  retry.apply(new RecallMemoryTool(null))),
               new ToolArgumentValidator(),
               new ToolPolicy());
 
@@ -149,7 +153,7 @@ class TencentCloudConfigTemplateTest {
       AgentProfile weather = validated.require("weather");
       assertEquals("deepseek", weather.providerName());
       assertEquals("deepseek-chat", weather.model());
-      assertEquals(List.of("http_get", "notify"), weather.tools());
+      assertEquals(List.of("http_get", "notify", "save_memory", "recall_memory"), weather.tools());
       assertTrue(weather.schedules().isEmpty());
       assertEquals(Set.of("feishu"), weather.notifyChannelNames());
       assertTrue(weather.notifications().get("feishu").defaultTarget());
@@ -161,7 +165,7 @@ class TencentCloudConfigTemplateTest {
       AgentProfile notify = validated.require("feishu-notify");
       assertEquals("deepseek", notify.providerName());
       assertEquals("deepseek-chat", notify.model());
-      assertEquals(List.of("notify"), notify.tools());
+      assertEquals(List.of("notify", "save_memory", "recall_memory"), notify.tools());
       assertTrue(notify.schedules().isEmpty());
       assertEquals(Set.of("feishu"), notify.notifyChannelNames());
       assertTrue(notify.notifications().get("feishu").defaultTarget());
@@ -169,7 +173,7 @@ class TencentCloudConfigTemplateTest {
       AgentProfile kimiAssistant = validated.require("kimi-assistant");
       assertEquals("kimi", kimiAssistant.providerName());
       assertEquals("kimi-k3.1-pro", kimiAssistant.model());
-      assertTrue(kimiAssistant.tools().isEmpty());
+      assertEquals(List.of("save_memory", "recall_memory"), kimiAssistant.tools());
       assertTrue(kimiAssistant.schedules().isEmpty());
       assertTrue(kimiAssistant.notifyChannelNames().isEmpty());
 
