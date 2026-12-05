@@ -119,8 +119,7 @@ public final class ScheduleCoordinator implements AutoCloseable {
           var d = definitions.get(s.id());
           Object generation = new Object();
           generations.put(s.id(), generation);
-          registrations.put(
-              s.id(),
+          var registration =
               timer.register(
                   d,
                   at ->
@@ -130,7 +129,14 @@ public final class ScheduleCoordinator implements AutoCloseable {
                           SYSTEM_USER,
                           ProcessRequest.Trigger.SCHEDULED,
                           at,
-                          generation)));
+                          generation));
+          registrations.put(s.id(), registration);
+          LOG.info(
+              "Registered schedule id={} agent={} cron={} timezone={}",
+              d.id(),
+              d.agentName(),
+              d.cron(),
+              d.timezone());
         }
       }
     }

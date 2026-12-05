@@ -321,7 +321,8 @@ public final class AgentService implements AutoCloseable {
           };
       Runnable tracedTask =
           () -> {
-            try (var scope = MdcContext.put("executionId", execution.id().toString())) {
+            try (var scope = MdcContext.put("executionId", execution.id().toString());
+                var sessionScope = MdcContext.put("sessionId", execution.sessionId().toString())) {
               workerTask.run();
               var finished = ctx.snapshot();
               LOG.debug(
