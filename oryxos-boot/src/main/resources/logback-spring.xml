@@ -15,7 +15,7 @@
     <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
       <target>System.err</target>
       <encoder>
-        <pattern>%clr(%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}){faint} %clr(%5p) %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr([%redactedMdc{traceId:-},%redactedMdc{executionId:-}]){faint} %clr(:){faint} %redactedMessage%n%redactedException</pattern>
+        <pattern>%clr(%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}){faint} %clr(%5p) %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr([%redactedMdc{traceId:-},%redactedMdc{executionId:-},%redactedMdc{sessionId:-}]){faint} %clr(:){faint} %redactedMessage%n%redactedException</pattern>
         <charset>UTF-8</charset>
       </encoder>
     </appender>
