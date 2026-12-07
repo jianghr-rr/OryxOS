@@ -49,6 +49,10 @@ public final class RuntimeProcess implements AutoCloseable {
     return process.pid();
   }
 
+  public String stderr() throws Exception {
+    return Files.readString(err);
+  }
+
   static ProcessBuilder builder(Path root, Path out, Path err, String... args) {
     var cmd =
         new ArrayList<String>(

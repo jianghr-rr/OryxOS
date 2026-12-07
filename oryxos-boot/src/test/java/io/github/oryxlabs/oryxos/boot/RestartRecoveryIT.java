@@ -4,16 +4,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.oryxlabs.oryxos.boot.config.*;
 import io.github.oryxlabs.oryxos.boot.runtime.BootRuntimeLauncher;
+import io.github.oryxlabs.oryxos.boot.support.RuntimeProcess;
 import io.github.oryxlabs.oryxos.core.audit.AuditSink;
 import io.github.oryxlabs.oryxos.core.execution.ExecutionStore;
 import io.github.oryxlabs.oryxos.core.runtime.RuntimeGate;
 import io.github.oryxlabs.oryxos.core.session.SessionStore;
 import io.github.oryxlabs.oryxos.core.workspace.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.sql.DriverManager;
+import java.time.Duration;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 
+@Tag("integration")
 @Tag("storage-faults")
 @Tag("restart-recovery")
 class RestartRecoveryIT {
@@ -240,6 +245,129 @@ class RestartRecoveryIT {
       assertFalse(Files.readString(log).contains("PRIVATE_OPAQUE_CANARY"));
     } finally {
       if (process.isAlive()) process.destroyForcibly().waitFor();
+    }
+  }
+
+  @Test
+  @DisplayName("跨重启恢复_kill重启serve后Session与MEMORY记忆与定时任务与审计四项无损恢复")
+  void serveProcessRestart_recoversSessionMemorySchedulesAndContinuousAudit() throws Exception {
+    if (System.getProperty("oryxos.test.evidenceDir") == null) {
+      System.setProperty("oryxos.test.evidenceDir", "target/test-evidence");
+    }
+    if (System.getProperty("oryxos.test.runId") == null) {
+      System.setProperty("oryxos.test.runId", "local");
+    }
+    try (var f = new io.github.oryxlabs.oryxos.boot.support.PersistentFixture(root)) {
+      String memoryPreference = "User prefers concise Beijing weather reports.";
+      UUID workspaceId = WorkspaceInitializer.readId(f.workspace);
+      Files.createDirectories(root.resolve("memory"));
+      Files.writeString(
+          root.resolve("memory/MEMORY.md"),
+          new io.github.oryxlabs.oryxos.memory.backend.MemoryTextCodec()
+              .encode(
+                  workspaceId,
+                  List.of(
+                      new io.github.oryxlabs.oryxos.core.memory.MemoryEntry(
+                          UUID.randomUUID(),
+                          workspaceId,
+                          io.github.oryxlabs.oryxos.core.memory.MemoryEntry.Scope.CORE,
+                          memoryPreference,
+                          java.time.Instant.now(),
+                          UUID.randomUUID(),
+                          "local",
+                          "md",
+                          io.github.oryxlabs.oryxos.core.memory.MemoryEntry.WriteStatus.CONFIRMED,
+                          List.of()))),
+          StandardCharsets.UTF_8);
+      Path agentFile = root.resolve("agents/local/AGENT.md");
+      Files.writeString(
+          agentFile,
+          Files.readString(agentFile, StandardCharsets.UTF_8)
+              .replace(
+                  "bootstrap: []\n",
+                  "bootstrap: []\nschedules:\n"
+                      + "  - id: pulse\n"
+                      + "    cron: '* * * * * *'\n"
+                      + "    message: '定时心跳任务'\n"
+                      + "    enabled: true\n"
+                      + "    max_duration_seconds: 60\n"),
+          StandardCharsets.UTF_8);
+
+      String sessionId;
+      int llmCallsBeforeRestart;
+      int modelsBeforeRestart;
+      try (var serve1 = new RuntimeProcess(root, "serve")) {
+        sessionId =
+            serve1
+                .call("POST", "/sessions", Map.of("agentName", "local"), 201, "alice")
+                .path("data")
+                .path("id")
+                .asText();
+        var reply =
+            serve1.call(
+                "POST",
+                "/sessions/" + sessionId + "/messages",
+                Map.of("content", "重启前第一句对话"),
+                200,
+                "alice");
+        assertEquals("SUCCEEDED", reply.path("data").path("status").asText());
+
+        long until = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+        while (countRows("task_executions") == 0 && System.nanoTime() < until) {
+          Thread.sleep(50);
+        }
+        assertTrue(countRows("task_executions") >= 1, "Schedule must trigger before restart");
+        llmCallsBeforeRestart = countRows("llm_calls");
+        assertTrue(
+            llmCallsBeforeRestart >= 2, "Expected chat + scheduled llm_calls before restart");
+        modelsBeforeRestart = f.models.get();
+      }
+
+      // Restart a brand-new `oryxos serve` JVM on the exact same workspace
+      try (var serve2 = new RuntimeProcess(root, "serve")) {
+        // 1. Session recovered via REST
+        var history = serve2.data("GET", "/sessions/" + sessionId, null, 200);
+        assertEquals(sessionId, history.path("session").path("id").asText());
+        assertTrue(
+            history.path("messages").toString().contains("重启前第一句对话"),
+            "Pre-restart session history must survive restart: " + history);
+
+        // 2. Core memory (MEMORY.md) recovered in a fresh conversation
+        var freshReply =
+            serve2.call("POST", "/agents/local/invoke", Map.of("content", "重启后检查记忆"), 200, "alice");
+        assertEquals("SUCCEEDED", freshReply.path("data").path("status").asText());
+        assertTrue(
+            f.requests.stream()
+                .anyMatch(req ->
+                    req.path("messages").toString().contains("重启后检查记忆")
+                        && req.path("messages").toString().contains(memoryPreference)),
+            "MEMORY.md content must be injected into model context after restart");
+
+        // 3. Schedules re-registered on startup and fire automatically again
+        assertTrue(
+            serve2.stderr().contains("Registered schedule id=local:pulse"),
+            "Startup log must show schedule re-registration: " + serve2.stderr());
+        long until = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+        while (f.models.get() <= modelsBeforeRestart + 1 && System.nanoTime() < until) {
+          Thread.sleep(50);
+        }
+        assertTrue(
+            f.models.get() > modelsBeforeRestart + 1, "Schedule must keep firing after restart");
+
+        // 4. Audit continuity across restart
+        int llmCallsAfterRestart = countRows("llm_calls");
+        assertTrue(
+            llmCallsAfterRestart > llmCallsBeforeRestart,
+            "llm_calls must remain continuous across restart");
+      }
+    }
+  }
+
+  private int countRows(String table) throws Exception {
+    try (var conn = DriverManager.getConnection("jdbc:sqlite:" + root.resolve("oryxos.db"));
+        var stmt = conn.prepareStatement("SELECT count(*) FROM " + table);
+        var rs = stmt.executeQuery()) {
+      return rs.next() ? rs.getInt(1) : 0;
     }
   }
 

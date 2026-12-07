@@ -191,6 +191,8 @@ class TraceCorrelationTest {
               .toList();
       assertEquals(1, finished.size());
       assertEquals(id, finished.get(0).getMDCPropertyMap().get("executionId"));
+      assertEquals(
+          snapshot.sessionId().toString(), finished.get(0).getMDCPropertyMap().get("sessionId"));
       for (var event : events) {
         String seen = event.getMDCPropertyMap().get("executionId");
         if (seen != null) assertEquals(id, seen, event.getFormattedMessage());
