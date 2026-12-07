@@ -90,6 +90,28 @@
           ]
         },
         {
+          "module": "oryxos-core",
+          "class": "io.github.oryxlabs.oryxos.core.agent.ProfileRegistryRuntimeTest",
+          "methods": [
+            "register_makesProfileImmediatelyVisible",
+            "runtimeRegistrationAndStartupLoad_shareExactSameValidation",
+            "runtimeRegistration_toolAndCronValidationMatchStartupPath",
+            "invalidRuntimeRegistration_doesNotCorruptExistingEntries",
+            "reRegisteringValidProfile_updatesAtomically",
+            "requireNullAndMultipleInvalidDirectories_preserveDiagnosticsAndErrorContract"
+          ]
+        },
+        {
+          "module": "oryxos-core",
+          "class": "io.github.oryxlabs.oryxos.core.agent.SkillConsistencyTest",
+          "methods": [
+            "missingRequiredToolInSkill_emitsClearWarningWithoutGrantingTool",
+            "missingRequiredToolInAgentFrontmatter_emitsWarning",
+            "allRequiredToolsGranted_emitsNoWarning",
+            "dailyGreetingExample_loadsCleanlyWithConsistentTools"
+          ]
+        },
+        {
           "module": "oryxos-provider",
           "class": "io.github.oryxlabs.oryxos.provider.ProviderRoutingTest",
           "methods": [
@@ -685,6 +707,17 @@
             "recordingFailure_propagatesAndStillReleasesLock",
             "scheduledTrigger_usesFixedSchedulerIdentityAndUnifiedAgentServiceIngress",
             "emptySchedules_initializesCleanlyWithZeroRegistrations"
+          ]
+        },
+        {
+          "module": "oryxos-core",
+          "class": "io.github.oryxlabs.oryxos.core.schedule.AgentSchedulerRegisterTest",
+          "methods": [
+            "registerProfile_retainsHandleInScheduledTasksAndPassesCronAndTimezone",
+            "registerProfile_disabledScheduleDoesNotRegisterActiveTimer",
+            "registerProfile_reRegisteringUpdatesHandleWithoutLeakingOldRegistration",
+            "registerProfile_emptySchedulesKeepsExistingHandlesIntact",
+            "registerProfile_reconcileFailureLeavesDefinitionsAndHandlesIntact"
           ]
         },
         {
