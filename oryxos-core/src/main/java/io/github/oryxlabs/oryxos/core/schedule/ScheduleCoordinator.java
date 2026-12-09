@@ -52,7 +52,7 @@ public final class ScheduleCoordinator implements AutoCloseable {
     for (var d : definitions)
       if (byId.putIfAbsent(d.id(), d) != null)
         throw new IllegalArgumentException("Duplicate schedule id");
-    this.definitions = Collections.unmodifiableMap(byId);
+    this.definitions = new ConcurrentHashMap<>(byId);
     this.store = store;
     this.executions = executions;
     this.agents = agents;
@@ -66,6 +66,65 @@ public final class ScheduleCoordinator implements AutoCloseable {
   public void initialize() {
     store.reconcile(List.copyOf(definitions.values()), time.instant());
     refreshTimers();
+  }
+
+  /**
+   * Runtime registration for a single AgentProfile, reusing the exact startup reconciliation and
+   * timer registration path while retaining handles in {@code registrations} for later updates or
+   * unregistration.
+   */
+  public void registerProfile(AgentProfile profile) {
+    Objects.requireNonNull(profile, "profile");
+    var updated = new LinkedHashMap<String, ScheduleDefinition>();
+    for (AgentProfile.Schedule schedule : profile.schedules()) {
+      ScheduleDefinition definition = ScheduleDefinition.from(profile, schedule);
+      if (updated.putIfAbsent(definition.id(), definition) != null) {
+        throw new IllegalArgumentException("Duplicate schedule id");
+      }
+    }
+    synchronized (registrations) {
+      if (closed) {
+        throw new OryxError("EXECUTION_PAUSED", "Scheduler is closed");
+      }
+      var candidate = new LinkedHashMap<String, ScheduleDefinition>();
+      for (var entry : definitions.entrySet()) {
+        if (!entry.getValue().agentName().equals(profile.name())) {
+          candidate.put(entry.getKey(), entry.getValue());
+        }
+      }
+      candidate.putAll(updated);
+      // Commit persisted state first; a failed reconcile must not mutate definitions or close live
+      // timers.
+      store.reconcile(List.copyOf(candidate.values()), time.instant());
+
+      var existingIds =
+          definitions.values().stream()
+              .filter(d -> d.agentName().equals(profile.name()))
+              .map(ScheduleDefinition::id)
+              .toList();
+      for (String oldId : existingIds) {
+        ScheduleDefinition oldDef = definitions.get(oldId);
+        ScheduleDefinition newDef = updated.get(oldId);
+        if (newDef == null || !oldDef.definitionHash().equals(newDef.definitionHash())) {
+          generations.remove(oldId);
+          var oldReg = registrations.remove(oldId);
+          if (oldReg != null) {
+            oldReg.close();
+          }
+        }
+        if (newDef == null) {
+          definitions.remove(oldId);
+        }
+      }
+      definitions.putAll(updated);
+      refreshTimers();
+    }
+  }
+
+  Map<String, ScheduleTimer.Registration> scheduledTasks() {
+    synchronized (registrations) {
+      return Map.copyOf(registrations);
+    }
   }
 
   public List<View> list() {

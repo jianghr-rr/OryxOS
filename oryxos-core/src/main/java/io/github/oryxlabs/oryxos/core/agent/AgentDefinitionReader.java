@@ -63,10 +63,7 @@ public final class AgentDefinitionReader {
       var provider = map(c.get("provider"), "agent.provider");
       String providerName = text(provider.get("name"), "agent.provider.name");
       String model = text(provider.get("model"), "agent.provider.model");
-      var registered = runtime.providers().get(providerName);
-      if (registered == null) throw OryxError.configuration("agent.provider.name (not configured)");
-      if (!registered.available())
-        throw OryxError.configuration("agent.provider: " + registered.error().safeMessage());
+      validateProvider(runtime, providerName);
       var tools = strings(c.getOrDefault("tools", List.of()), "agent.tools");
       var servers = strings(c.getOrDefault("mcp_servers", List.of()), "agent.mcp_servers");
       validateServers(root, servers, secrets);
@@ -172,23 +169,42 @@ public final class AgentDefinitionReader {
               settings.getOrDefault("max_history_turns", 20), "agent.settings.max_history_turns");
       Object description = c.getOrDefault("description", "");
       if (!(description instanceof String)) throw OryxError.configuration("agent.description");
-      return new AgentProfile(
-          name,
-          (String) description,
-          providerName,
-          model,
-          tools,
-          servers,
-          bootstrap,
-          notifications,
-          schedules,
-          iterations,
-          turns,
-          file.toAbsolutePath().normalize(),
-          hash(canonical(c)),
-          hash(definition.body()));
+      AgentProfile profile =
+          new AgentProfile(
+              name,
+              (String) description,
+              providerName,
+              model,
+              tools,
+              servers,
+              bootstrap,
+              notifications,
+              schedules,
+              iterations,
+              turns,
+              file.toAbsolutePath().normalize(),
+              hash(canonical(c)),
+              hash(definition.body()));
+      SkillConsistencyChecker.check(profile, c);
+      return profile;
     } catch (java.io.IOException e) {
       throw OryxError.configuration("agent definition path");
+    }
+  }
+
+  static void validateProvider(RuntimeConfig runtime, String providerName) {
+    if (providerName == null || providerName.isBlank()) {
+      throw OryxError.configuration("agent.provider.name");
+    }
+    if (runtime == null) {
+      return;
+    }
+    var registered = runtime.providers().get(providerName);
+    if (registered == null) {
+      throw OryxError.configuration("agent.provider.name (not configured)");
+    }
+    if (!registered.available()) {
+      throw OryxError.configuration("agent.provider: " + registered.error().safeMessage());
     }
   }
 
