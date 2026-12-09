@@ -88,9 +88,11 @@ public final class PublicSchemas {
       if (metadata == null || metadata.requiredMode() != Schema.RequiredMode.NOT_REQUIRED)
         required.add(field.getName());
     }
-    schema.setRequired(required);
-    // Swagger sorts setRequired; publish the stable declaration order of the actual record.
-    schema.getRequired().sort(Comparator.comparingInt(required::indexOf));
+    if (!required.isEmpty()) {
+      schema.setRequired(required);
+      // Swagger sorts setRequired; publish the stable declaration order of the actual record.
+      schema.getRequired().sort(Comparator.comparingInt(required::indexOf));
+    }
     return schema;
   }
 

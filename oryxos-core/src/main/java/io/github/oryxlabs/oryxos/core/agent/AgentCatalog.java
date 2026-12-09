@@ -211,6 +211,25 @@ public final class AgentCatalog {
             "Schedule cron is not supported by the runtime");
   }
 
+  public boolean exists(String name) {
+    return name != null && entries.containsKey(name);
+  }
+
+  public AgentProfile find(String name) {
+    if (name == null) {
+      return null;
+    }
+    var entry = entries.get(name);
+    return entry != null && entry.available() ? entry.profile() : null;
+  }
+
+  public boolean remove(String name) {
+    if (name == null) {
+      return false;
+    }
+    return entries.remove(name) != null;
+  }
+
   public List<Entry> entries() {
     if (invalidDirectoryEntries.isEmpty()) {
       return List.copyOf(entries.values());

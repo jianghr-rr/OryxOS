@@ -103,6 +103,21 @@
         },
         {
           "module": "oryxos-core",
+          "class": "io.github.oryxlabs.oryxos.core.agent.AgentLifecycleServiceTest",
+          "methods": [
+            "create_executesFourStepsInOrder",
+            "create_nameConflictRejectedAtStepOne_writesNoFiles",
+            "create_stepThreeRegistrationFails_rollsBackWrittenFileWithoutHalfAgent",
+            "delete_unregistersScheduleBeforeRemovingCatalogAndArchiving",
+            "update_schedulesChanged_unregistersOldBeforeRegisteringNew",
+            "getUpdateDelete_nonexistentAgent_throwsNotFound",
+            "workspaceAgentStore_archiveMovesDirectoryToArchive",
+            "update_registerNewScheduleFails_restoresFileCatalogAndOldSchedules",
+            "create_nullElementInToolsList_throwsInvalidInput"
+          ]
+        },
+        {
+          "module": "oryxos-core",
           "class": "io.github.oryxlabs.oryxos.core.agent.SkillConsistencyTest",
           "methods": [
             "missingRequiredToolInSkill_emitsClearWarningWithoutGrantingTool",
@@ -777,6 +792,16 @@
             "sendMessage_sessionNotFound_returns404",
             "sendMessage_validRequest_delegatesExactlyOnce",
             "getHistory_limitExceeding100_returns400WithoutDelegating"
+          ]
+        },
+        {
+          "module": "oryxos-web",
+          "class": "io.github.oryxlabs.oryxos.web.AgentApiControllerTest",
+          "methods": [
+            "createAgent_validSnakeCaseRequest_returns200Envelope",
+            "createAgent_conflict_returns400ErrorEnvelope",
+            "listAndGetAgent_forwardsAndReturns404WhenMissing",
+            "updateAndDeleteAgent_forwardsAndReturns404WhenMissing"
           ]
         },
         {
