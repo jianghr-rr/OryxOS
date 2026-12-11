@@ -25,6 +25,54 @@ public class AgentController {
     this.adapter = adapter;
   }
 
+  @GetMapping("/agents")
+  @HttpContract(
+      data = ContractDtos.AgentPage.class,
+      errors = {400, 500})
+  public Object list(
+      @Parameter(schema = @Schema(minimum = "1", maximum = "100", defaultValue = "100"))
+          @RequestParam(required = false)
+          Integer limit,
+      @Parameter(schema = @Schema(maxLength = 1024)) @RequestParam(required = false)
+          String cursor) {
+    return ApiResponse.ok(runtime.listAgents(limit(limit), cursor));
+  }
+
+  @PostMapping("/agents")
+  @HttpContract(
+      data = ContractDtos.AgentDetail.class,
+      errors = {400, 500, 503})
+  public Object create(@RequestBody ContractDtos.CreateAgentInput input) {
+    return ApiResponse.ok(runtime.createAgent(input));
+  }
+
+  @GetMapping("/agents/{name}")
+  @HttpContract(
+      data = ContractDtos.AgentDetail.class,
+      errors = {400, 404, 500})
+  public Object get(@Parameter(schema = @Schema(description = "资源标识")) @PathVariable String name) {
+    return ApiResponse.ok(runtime.getAgent(name));
+  }
+
+  @PutMapping("/agents/{name}")
+  @HttpContract(
+      data = ContractDtos.AgentDetail.class,
+      errors = {400, 404, 500, 503})
+  public Object update(
+      @Parameter(schema = @Schema(description = "资源标识")) @PathVariable String name,
+      @RequestBody ContractDtos.UpdateAgentInput input) {
+    return ApiResponse.ok(runtime.updateAgent(name, input));
+  }
+
+  @DeleteMapping("/agents/{name}")
+  @HttpContract(
+      data = ContractDtos.AgentDeleted.class,
+      errors = {400, 404, 500, 503})
+  public Object delete(
+      @Parameter(schema = @Schema(description = "资源标识")) @PathVariable String name) {
+    return ApiResponse.ok(runtime.deleteAgent(name));
+  }
+
   @PostMapping("/agents/{name}/invoke")
   @HttpContract(
       data = ContractDtos.Execution.class,

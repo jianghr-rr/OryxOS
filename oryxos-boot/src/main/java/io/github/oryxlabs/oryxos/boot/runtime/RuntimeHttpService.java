@@ -30,6 +30,7 @@ public final class RuntimeHttpService implements WebRuntimePort {
   private final RuntimeGate gate;
   private final SqliteReadOnlyQueries queries;
   private final PublicDtoMapper dto;
+  private final AgentLifecycleService lifecycle;
 
   public RuntimeHttpService(
       WorkspaceHandle workspace,
@@ -43,7 +44,8 @@ public final class RuntimeHttpService implements WebRuntimePort {
       ScheduleCoordinator schedules,
       RecoveryPort recovery,
       RuntimeGate gate,
-      PublicDtoMapper dto) {
+      PublicDtoMapper dto,
+      AgentLifecycleService lifecycle) {
     this.workspace = workspace;
     this.loaded = loaded;
     this.catalog = catalog;
@@ -56,6 +58,7 @@ public final class RuntimeHttpService implements WebRuntimePort {
     this.recovery = recovery;
     this.gate = gate;
     this.dto = dto;
+    this.lifecycle = lifecycle;
     this.queries = new SqliteReadOnlyQueries(workspace);
   }
 
@@ -369,5 +372,139 @@ public final class RuntimeHttpService implements WebRuntimePort {
         throw new OryxError("RECOVERY_UNAVAILABLE", e.getMessage());
       throw e;
     }
+  }
+
+  public ContractDtos.AgentPage listAgents(int limit, String cursor) {
+    return profiles(limit, cursor);
+  }
+
+  public ContractDtos.AgentDetail createAgent(ContractDtos.CreateAgentInput input) {
+    ready();
+    if (input == null) {
+      throw RequestLimits.invalid();
+    }
+    var view =
+        lifecycle.create(
+            new AgentLifecycleService.CreateCommand(
+                input.name(),
+                input.description(),
+                input.trigger(),
+                input.requiredTools(),
+                input.skillContent(),
+                toProviderSpec(input.provider()),
+                input.tools(),
+                input.mcpServers(),
+                input.webhookUrl(),
+                input.notifyChannels(),
+                input.defaultTarget(),
+                toScheduleSpecs(input.schedules()),
+                input.maxIterations(),
+                input.maxHistoryTurns()));
+    return toAgentDetail(view);
+  }
+
+  public ContractDtos.AgentDetail getAgent(String name) {
+    return toAgentDetail(lifecycle.get(name));
+  }
+
+  public ContractDtos.AgentDetail updateAgent(String name, ContractDtos.UpdateAgentInput input) {
+    ready();
+    if (input == null) {
+      throw RequestLimits.invalid();
+    }
+    var view =
+        lifecycle.update(
+            name,
+            new AgentLifecycleService.UpdateCommand(
+                input.description(),
+                input.trigger(),
+                input.requiredTools(),
+                input.skillContent(),
+                toProviderSpec(input.provider()),
+                input.tools(),
+                input.mcpServers(),
+                input.webhookUrl(),
+                input.notifyChannels(),
+                input.defaultTarget(),
+                toScheduleSpecs(input.schedules()),
+                input.maxIterations(),
+                input.maxHistoryTurns()));
+    return toAgentDetail(view);
+  }
+
+  public ContractDtos.AgentDeleted deleteAgent(String name) {
+    ready();
+    lifecycle.delete(name);
+    return new ContractDtos.AgentDeleted(name, true);
+  }
+
+  private static AgentLifecycleService.ProviderSpec toProviderSpec(
+      ContractDtos.AgentProviderInput input) {
+    return input == null
+        ? null
+        : new AgentLifecycleService.ProviderSpec(input.name(), input.model());
+  }
+
+  private static List<AgentLifecycleService.ScheduleSpec> toScheduleSpecs(
+      List<ContractDtos.AgentScheduleInput> inputs) {
+    if (inputs == null) {
+      return null;
+    }
+    return inputs.stream()
+        .map(s ->
+            s == null
+                ? null
+                : new AgentLifecycleService.ScheduleSpec(
+                    s.id(),
+                    s.cron(),
+                    s.timezone() != null && !s.timezone().isBlank() ? s.timezone() : s.zone(),
+                    s.message(),
+                    s.enabled(),
+                    s.maxDurationSeconds()))
+        .toList();
+  }
+
+  private ContractDtos.AgentDetail toAgentDetail(AgentLifecycleService.AgentView view) {
+    return new ContractDtos.AgentDetail(
+        view.name(),
+        dto.safe(view.description()),
+        view.trigger(),
+        view.requiredTools(),
+        view.skillContent(),
+        view.providerName(),
+        view.model(),
+        view.tools(),
+        view.mcpServers(),
+        view.notifyChannels(),
+        safeWebhookReference(view.webhookUrl()),
+        view.defaultTarget(),
+        view.schedules().stream()
+            .map(s ->
+                new ContractDtos.AgentScheduleView(
+                    s.id(),
+                    s.cron(),
+                    s.timezone().getId(),
+                    s.message(),
+                    s.enabled(),
+                    s.maxDurationSeconds()))
+            .toList(),
+        view.maxIterations(),
+        view.maxHistoryTurns(),
+        view.available(),
+        view.errorMessage() == null ? null : dto.safe(view.errorMessage()));
+  }
+
+  private String safeWebhookReference(String webhookUrl) {
+    if (webhookUrl == null || webhookUrl.isBlank()) {
+      return null;
+    }
+    String trimmed = webhookUrl.trim();
+    // Preserve explicit environment variable placeholders (e.g. ${TEAM_WEBHOOK_URL}).
+    if (trimmed.startsWith("${") && trimmed.endsWith("}")) {
+      return trimmed;
+    }
+    int queryIdx = trimmed.indexOf('?');
+    String withoutQuery = queryIdx >= 0 ? trimmed.substring(0, queryIdx) + "?[REDACTED]" : trimmed;
+    return dto.safe(withoutQuery);
   }
 }

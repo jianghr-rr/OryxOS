@@ -64,4 +64,14 @@ public interface WebRuntimePort {
   ContractDtos.RuntimeState state();
 
   ContractDtos.RuntimeState recover(ContractDtos.RecoverInput input, String user);
+
+  ContractDtos.AgentPage listAgents(int limit, String cursor);
+
+  ContractDtos.AgentDetail createAgent(ContractDtos.CreateAgentInput input);
+
+  ContractDtos.AgentDetail getAgent(String name);
+
+  ContractDtos.AgentDetail updateAgent(String name, ContractDtos.UpdateAgentInput input);
+
+  ContractDtos.AgentDeleted deleteAgent(String name);
 }

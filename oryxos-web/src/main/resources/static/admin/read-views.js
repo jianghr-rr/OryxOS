@@ -36,13 +36,21 @@ function filter(host, fields, apply) {
 }
 export function renderReadView(ctx, view) {
   const host = ctx.content;
-  if (view === 'agents') pager(host, {path: '/profiles', empty: '没有已加载的 Agent。请配置工作区文件后重启服务。', render: a => {
-    const action = button('运行 Agent', () => ctx.openRun(a), {'data-execute': true, disabled: !ctx.canRun() || a.availability !== 'AVAILABLE', 'data-unavailable': a.availability !== 'AVAILABLE', 'aria-label': `运行 Agent ${a.name}`, class: 'primary'});
-    return el('article', {class: 'agent-card'}, el('div', {class: 'card-heading'}, el('div', {}, el('span', {class: 'tiny-label'}, 'AGENT'), el('h2', {}, a.name)), el('span', {class: `status ${a.availability === 'AVAILABLE' ? 'success' : 'danger'}`}, a.availability === 'AVAILABLE' ? '可用' : '不可用')),
-      el('p', {class: 'description'}, a.description || '未提供说明'), a.safeError ? notice(a.safeError, 'danger') : null,
-      facts([['模型服务', a.providerName || '未配置'], ['模型', a.model || '未配置'], ['允许工具', a.tools.join(' / ') || '无'], ['通知目标', a.notificationTargets.join(' / ') || '无'], ['定时任务', a.scheduleIds.join(' / ') || '无']]),
-      details('配置与正文版本', facts([['启动配置', a.loadedRevision], ['当前正文', a.bodyRevision]])), el('div', {class: 'card-footer'}, el('small', {}, '一次性运行 · 独立会话'), action));
-  }});
+  if (view === 'agents') {
+    const toolbar = el('div', {class: 'toolbar'},
+      el('p', {class: 'muted'}, '支持动态创建、查看/编辑与归档删除，全程免重启。'),
+      button('新建 Agent', () => ctx.openCreateAgent(), {id: 'create-agent-btn', class: 'primary'}));
+    host.append(toolbar);
+    pager(host, {path: '/agents', empty: '没有已加载的 Agent。可点击上方“新建 Agent”立即定义。', render: a => {
+      const runBtn = button('运行 Agent', () => ctx.openRun(a), {'data-execute': true, disabled: !ctx.canRun() || a.availability !== 'AVAILABLE', 'data-unavailable': a.availability !== 'AVAILABLE', 'aria-label': `运行 Agent ${a.name}`, class: 'primary'});
+      const editBtn = button('查看 / 编辑', () => ctx.openEditAgent(a.name), {class: 'secondary', 'aria-label': `编辑 Agent ${a.name}`});
+      const delBtn = button('删除', () => ctx.openDeleteAgent(a.name), {class: 'quiet danger-text', 'aria-label': `删除 Agent ${a.name}`});
+      return el('article', {class: 'agent-card'}, el('div', {class: 'card-heading'}, el('div', {}, el('span', {class: 'tiny-label'}, 'AGENT'), el('h2', {}, a.name)), el('span', {class: `status ${a.availability === 'AVAILABLE' ? 'success' : 'danger'}`}, a.availability === 'AVAILABLE' ? '可用' : '不可用')),
+        el('p', {class: 'description'}, a.description || '未提供说明'), a.safeError ? notice(a.safeError, 'danger') : null,
+        facts([['模型服务', a.providerName || '未配置'], ['模型', a.model || '未配置'], ['允许工具', a.tools.join(' / ') || '无'], ['通知目标', a.notificationTargets.join(' / ') || '无'], ['定时任务', a.scheduleIds.join(' / ') || '无']]),
+        details('配置与正文版本', facts([['启动配置', a.loadedRevision], ['当前正文', a.bodyRevision]])), el('div', {class: 'card-footer'}, el('small', {}, '一次性运行 · 动态生命周期'), el('div', {class: 'actions'}, editBtn, delBtn, runBtn)));
+    }});
+  }
   if (view === 'sessions') filter(host, [['agentName', 'Agent'], ['userId', '用户标识'], ['channel', '入口', [['', '全部入口'], ['http', 'HTTP'], ['cli', 'CLI'], ['scheduler', '定时调度']]], ['archived', '归档状态', [['', '全部'], ['false', '活跃'], ['true', '已归档']]]], (results, params) => pager(results, {path: '/sessions', params, render: s => el('article', {class: 'record-row'}, el('div', {}, button(s.id, () => sessionHistory(ctx, s.id), {class: 'text-button mono'}), el('p', {}, `${s.identity.agentName} · ${s.identity.channel} / ${s.identity.userId}`)), el('div', {}, el('span', {class: 'status'}, `${s.status} · ${s.kind}`), el('p', {class: 'muted'}, date(s.createdAt, ctx.timezone()))))}));
   if (view === 'memory') {
     const core = el('div'), archival = el('div');host.append(notice('工作区共享：不同 Agent 读取同一组已确认记忆。切换后端不会迁移或合并数据。'), el('h2', {}, 'CORE · 核心记忆'), core, el('h2', {}, 'ARCHIVAL · 归档记忆'), archival);

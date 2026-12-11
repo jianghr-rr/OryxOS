@@ -1,5 +1,6 @@
 package io.github.oryxlabs.oryxos.web.api;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -267,4 +268,114 @@ public final class ContractDtos {
 
   @Schema(schemaResolution = Schema.SchemaResolution.INLINE)
   public record PublicMessageToolCallsItem(String id, String name, Map<String, Object> arguments) {}
+
+  public record AgentProviderInput(
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String name,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String model) {}
+
+  public record AgentScheduleInput(
+      String id,
+      String cron,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String zone,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String timezone,
+      String message,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) Boolean enabled,
+      @JsonAlias("max_duration_seconds")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          Integer maxDurationSeconds) {}
+
+  public record CreateAgentInput(
+      @Schema(minLength = 1, maxLength = 64) String name,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String description,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String trigger,
+      @JsonAlias("required_tools")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          List<String> requiredTools,
+      @JsonAlias("skill_content") @Schema(minLength = 1) String skillContent,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          AgentProviderInput provider,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) List<String> tools,
+      @JsonAlias("mcp_servers")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          List<String> mcpServers,
+      @JsonAlias("webhook_url")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          String webhookUrl,
+      @JsonAlias("notify_channels")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          Map<String, Map<String, Object>> notifyChannels,
+      @JsonAlias("default_target")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          String defaultTarget,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          List<AgentScheduleInput> schedules,
+      @JsonAlias("max_iterations")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          Integer maxIterations,
+      @JsonAlias("max_history_turns")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          Integer maxHistoryTurns) {}
+
+  public record UpdateAgentInput(
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String description,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String trigger,
+      @JsonAlias("required_tools")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          List<String> requiredTools,
+      @JsonAlias("skill_content")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          String skillContent,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          AgentProviderInput provider,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) List<String> tools,
+      @JsonAlias("mcp_servers")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          List<String> mcpServers,
+      @JsonAlias("webhook_url")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          String webhookUrl,
+      @JsonAlias("notify_channels")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          Map<String, Map<String, Object>> notifyChannels,
+      @JsonAlias("default_target")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          String defaultTarget,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          List<AgentScheduleInput> schedules,
+      @JsonAlias("max_iterations")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          Integer maxIterations,
+      @JsonAlias("max_history_turns")
+          @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          Integer maxHistoryTurns) {}
+
+  public record AgentScheduleView(
+      String id,
+      String cron,
+      String timezone,
+      String message,
+      Boolean enabled,
+      Integer maxDurationSeconds) {}
+
+  public record AgentDetail(
+      String name,
+      String description,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String trigger,
+      List<String> requiredTools,
+      String skillContent,
+      String providerName,
+      String model,
+      List<String> tools,
+      List<String> mcpServers,
+      List<String> notificationTargets,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String webhookUrl,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+          String defaultTarget,
+      List<AgentScheduleView> schedules,
+      Integer maxIterations,
+      Integer maxHistoryTurns,
+      Boolean available,
+      @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String safeError) {}
+
+  public record AgentDeleted(String name, Boolean archived) {}
 }

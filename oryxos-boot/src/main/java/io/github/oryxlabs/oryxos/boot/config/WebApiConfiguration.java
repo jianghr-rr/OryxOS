@@ -3,6 +3,9 @@ package io.github.oryxlabs.oryxos.boot.config;
 import com.fasterxml.jackson.databind.*;
 import io.github.oryxlabs.oryxos.boot.observability.OryxRuntimeHealthIndicator;
 import io.github.oryxlabs.oryxos.boot.runtime.RuntimeHttpService;
+import io.github.oryxlabs.oryxos.core.agent.AgentLifecycleService;
+import io.github.oryxlabs.oryxos.core.agent.AgentStore;
+import io.github.oryxlabs.oryxos.core.agent.WorkspaceAgentStore;
 import io.github.oryxlabs.oryxos.core.execution.ExecutionStore;
 import io.github.oryxlabs.oryxos.core.runtime.*;
 import io.github.oryxlabs.oryxos.core.schedule.ScheduleCoordinator;
@@ -28,6 +31,20 @@ public class WebApiConfiguration {
   }
 
   @Bean
+  AgentStore agentStore(WorkspaceHandle workspace) {
+    return new WorkspaceAgentStore(workspace);
+  }
+
+  @Bean
+  AgentLifecycleService agentLifecycleService(
+      ToolConfiguration.CheckedAgents catalog,
+      ScheduleCoordinator schedules,
+      AgentStore agentStore,
+      RuntimeConfiguration.LoadedRuntime loaded) {
+    return new AgentLifecycleService(catalog::catalog, schedules, agentStore, loaded::config);
+  }
+
+  @Bean
   WebRuntimePort webRuntimePort(
       WorkspaceHandle workspace,
       RuntimeConfiguration.LoadedRuntime loaded,
@@ -40,7 +57,8 @@ public class WebApiConfiguration {
       ScheduleCoordinator schedules,
       RecoveryPort recovery,
       RuntimeGate gate,
-      PublicDtoMapper dto) {
+      PublicDtoMapper dto,
+      AgentLifecycleService lifecycle) {
     return new RuntimeHttpService(
         workspace,
         loaded,
@@ -53,7 +71,8 @@ public class WebApiConfiguration {
         schedules,
         recovery,
         gate,
-        dto);
+        dto,
+        lifecycle);
   }
 
   @Bean(destroyMethod = "close")
