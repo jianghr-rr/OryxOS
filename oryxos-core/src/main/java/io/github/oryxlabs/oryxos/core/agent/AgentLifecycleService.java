@@ -433,7 +433,7 @@ public final class AgentLifecycleService {
       channel.put("type", "webhook");
       channel.put("url", webhookUrl.trim());
       var textObj = new LinkedHashMap<String, Object>();
-      textObj.put("content", "{{message}}");
+      textObj.put("content", "$CONTENT");
       var payload = new LinkedHashMap<String, Object>();
       payload.put("msgtype", "text");
       payload.put("text", textObj);

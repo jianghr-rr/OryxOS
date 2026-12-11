@@ -1,4 +1,7 @@
-# Template only. Supply a reviewed news MCP server; no public service has been validated here.
+# Template only. Supply a reviewed news MCP server; or use the bundled RSS fallback:
+#   command: /usr/bin/python3
+#   args: ['/ABSOLUTE/REPO/examples/mcp/news-mcp.py', 'https://hnrss.org/frontpage']
+#   env: {}
 schema_version: 1
 servers:
   news:

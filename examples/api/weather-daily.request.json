@@ -1,0 +1,22 @@
+{
+  "name": "weather-daily",
+  "description": "每天早上查北京天气并推送穿搭建议",
+  "trigger": "每天早上 8 点定时触发",
+  "required_tools": ["http_get", "notify"],
+  "skill_content": "你是天气助手。被触发时：\n1. 调用 http_get 请求 https://api.open-meteo.com/v1/forecast?latitude=39.9&longitude=116.4&current=temperature_2m,precipitation,wind_speed_10m 获取北京当前天气；\n2. 根据天气给出一段简短实用的穿搭建议；\n3. 把'今日天气 + 穿搭建议'组织成一条消息，调用 notify 发送出去。",
+  "provider": {
+    "name": "deepseek",
+    "model": "deepseek-chat"
+  },
+  "tools": ["http_get", "notify"],
+  "webhook_url": "${TEAM_WEBHOOK_URL}",
+  "schedules": [
+    {
+      "id": "weather-morning",
+      "cron": "0 0 8 * * *",
+      "zone": "Asia/Shanghai",
+      "message": "到点了，按你的技能说明执行。",
+      "enabled": true
+    }
+  ]
+}
