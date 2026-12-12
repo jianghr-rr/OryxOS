@@ -8,7 +8,7 @@
 
 [项目介绍](docs/oryxos.md) · [技术方案](docs/TechnicalSolution.md) · [需求文档](docs/DemandAnalysis.md) · [参与贡献](#参与贡献)
 
-> **项目状态：工程骨架已建立。** 九个 Maven 模块和最小 Spring Boot 启动入口已就绪，可编译、测试并打包为可执行 JAR。Agent 运行、CLI 子命令与业务 API 尚未实现，下文核心能力仍为设计目标；分布式部署和跨节点协作属于后续路线图。
+> **项目状态：`v0.1.0` 单机内核已就绪。** 九个 Maven 模块、五大核心能力（Provider / ReAct / Memory / Tool+MCP+Sandbox / Web Service）、12 项 CLI 子命令、定时调度、动态 Agent 生命周期 API（`/api/v1/agents`）与同源管理台（`/admin/`）均已实现并通过本地回归验收；分布式部署与跨节点协作属于后续路线图。
 
 ## 简介
 
@@ -85,34 +85,99 @@ OryxOS 专注 Agent 运行和管理。业务流程由 Agent 根据指令与工�
 
 同一个 Agent 应能通过 CLI、REST API 或定时任务触发，复用相同的执行逻辑。
 
-## 构建与运行
+## 30 分钟快速开始（v0.1.0）
 
-需要 **JDK 21 或更新的受支持 JDK**，推荐使用 JDK 21。`JAVA_HOME` 应指向 JDK 安装目录，`java -version` 与 `./mvnw -version` 均应显示正确的 Java 版本。
+需要 **JDK 21**（推荐 JDK 21；`java -version` 与 `./mvnw -version` 应显示正确版本）。仓库附带 Maven Wrapper（固定 Maven **3.9.16**），Spring Boot 固定为 **3.5.16**，Java 编译目标为 21。
 
-仓库附带 Maven Wrapper，固定 Maven **3.9.16**，无需预先安装 Maven；首次运行需要联网下载 Maven 和依赖。Spring Boot 固定为 **3.5.16**，Java 编译目标为 21。
+### 1. 编译、验证并打包 fat JAR
 
 ```bash
-# 检查构建环境
-./mvnw -version
+# 全量测试 + 静态安全门禁（Spotless / Checkstyle / P3C / SpotBugs / FindSecBugs / PMD）
+./mvnw clean verify
 
-# 在仓库根目录编译、执行测试并打包全部九个模块
+# 产出可执行 fat JAR（位于 oryxos-boot/target/oryxos-boot-1.0.0-SNAPSHOT.jar）
 ./mvnw clean package
-
-# 运行独立 CLI，打印版本后退出（OryxOS 1.0.0-SNAPSHOT）
-java -jar oryxos-cli/target/oryxos-cli-1.0.0-SNAPSHOT.jar
-
-# 启动可执行 JAR（默认端口 8080，Ctrl-C 退出）
-java -jar oryxos-boot/target/oryxos-boot-1.0.0-SNAPSHOT.jar
-
-# 使用其他端口
-java -jar oryxos-boot/target/oryxos-boot-1.0.0-SNAPSHOT.jar --server.port=8081
 ```
 
-Windows 使用 `mvnw.cmd clean package`；已有 Maven 3.6.3+ 的环境也可执行 `mvn clean package`。
+> 个人隔离开发环境也可使用仓库内置包装器 `./tools/dev/mvnw` 与 `./tools/dev/oryxos`（需设置 `ORYXOS_JAVA_HOME` 指向 JDK 21，详见 [CLI 使用文档](docs/CliGuide.md)）。
 
-目前启动的是最小应用骨架：内嵌 HTTP 服务可启动，但尚无业务端点或管理页面，访问 `/`、`/api/v1` 或 `/admin/` 返回 404 属于预期。启动不需要模型凭证或数据库配置。
+### 2. 初始化工作区并配置凭证与白名单
 
-CLI 的独立入口为 `io.github.oryxlabs.oryxos.cli.OryxOsCli.main`，当前只打印版本，不启动 Spring 或 HTTP 服务。版本由 Maven 构建时从项目版本注入，无需在 Java 代码中重复维护。也可以在 IDE 中运行该 main 方法，需先通过 Maven 处理资源文件。
+```bash
+# 初始化默认工作区（当前目录 .oryxos/，也可用 --root <dir> 指定）
+java -jar oryxos-boot/target/oryxos-boot-1.0.0-SNAPSHOT.jar init
+
+# 通过环境变量注入模型密钥与团队通知 Webhook（严禁写入 Agent 文件或提交仓库）
+export DEEPSEEK_API_KEY="sk-your-deepseek-key"
+export TEAM_WEBHOOK_URL="https://your-im-webhook-host/hook/xxx"
+```
+
+编辑 `.oryxos/runtime.yaml`（可参考 [examples/runtime.example.yaml](examples/runtime.example.yaml)）：
+1. 在 `providers:` 中配置 `deepseek`（或启用注释掉的 `kimi`）；
+2. 在 `tools.http.allowed_targets:` 中放行天气数据源与通知域名：
+   ```yaml
+   tools:
+     http:
+       allowed_targets:
+         - {scheme: https, host: api.open-meteo.com, port: 443}
+         - {scheme: https, host: your-im-webhook-host, port: 443}
+   ```
+
+### 3. 启动服务
+
+```bash
+# 启动 REST API、定时调度与同源管理台（默认 127.0.0.1:8080，可用 SERVER_PORT=8081 改端口）
+java -jar oryxos-boot/target/oryxos-boot-1.0.0-SNAPSHOT.jar serve
+```
+
+浏览器打开管理台 `http://127.0.0.1:8080/admin/` 或 OpenAPI 文档 `http://127.0.0.1:8080/swagger-ui/index.html`。
+
+### 4. Demo 一：每日天气 Agent（API / 管理台动态创建）
+
+使用 [examples/api/weather-daily.request.json](examples/api/weather-daily.request.json) 通过 REST API（或在管理台 **Agent → 新建** 表单）创建 `weather-daily`（免 API key 调用 `api.open-meteo.com`，每天 08:00 推送北京天气与穿搭建议）：
+
+```bash
+# 1) API 创建 Agent（落盘至 .oryxos/agents/weather-daily/AGENT.md 并立即注册定时任务）
+curl -X POST http://127.0.0.1:8080/api/v1/agents \
+  -H 'Content-Type: application/json' \
+  -d @examples/api/weather-daily.request.json
+
+# 2) 先人推补跑一次验证链路（与钟推复用同一 AgentService 入口）
+curl -X POST http://127.0.0.1:8080/api/v1/agents/weather-daily/invoke \
+  -H 'Content-Type: application/json' \
+  -d '{"content":"到点了，按你的技能说明执行。"}'
+
+# 3) 热更新 Skill 正文（不重启，下次触发立即生效）
+curl -X PUT http://127.0.0.1:8080/api/v1/agents/weather-daily \
+  -H 'Content-Type: application/json' \
+  -d '{"skill_content":"你是天气助手。被触发时查北京天气、给穿搭建议，并在建议里加一句今日宜忌，然后调用 notify 发送。"}'
+```
+
+### 5. Demo 二：每日科技日报 Agent（手写文件 + RSS MCP + 长期记忆，零 Java 代码）
+
+```bash
+# 1) 复制示例 Agent 目录（AGENT.md + 按需读取的 skills/digest-format.md）
+cp -R examples/agents/daily-tech-digest .oryxos/agents/
+
+# 2) 配置新闻 MCP（可直接复用仓库自带零依赖 RSS 兜底服务 examples/mcp/news-mcp.py）
+cp examples/mcp_servers.example.yaml .oryxos/mcp_servers.yaml
+# 将 command 设为 /usr/bin/python3，args 设为 ["<仓库绝对路径>/examples/mcp/news-mcp.py"]
+
+# 3) 重启 serve 后确认 MCP 工具在册
+curl http://127.0.0.1:8080/api/v1/tools
+
+# 4) 种一条偏好进长期记忆（写入 .oryxos/memory/MEMORY.md）
+curl -X POST http://127.0.0.1:8080/api/v1/agents/daily-tech-digest/invoke \
+  -H 'Content-Type: application/json' \
+  -d '{"content":"以后帮我关注科技新闻的话，我更关注 AI 和芯片方向。"}'
+
+# 5) 触发一次日报，核对 AI/芯片条目优先排列与 /api/v1/sessions/{id} 审计记录
+curl -X POST http://127.0.0.1:8080/api/v1/agents/daily-tech-digest/invoke \
+  -H 'Content-Type: application/json' \
+  -d '{"content":"到点了，按已保存的关注偏好整理今日科技日报并发送。"}'
+```
+
+更多示例说明与离线回环验收命令见 [examples/README.md](examples/README.md) 和 [CLI 使用文档](docs/CliGuide.md)。
 
 ## 工程结构
 
@@ -166,16 +231,18 @@ GitHub Pages 发布目标为 [jianghr-rr.github.io/OryxOS](https://jianghr-rr.gi
 2. 阅读 [需求文档](docs/DemandAnalysis.md) 和 [技术方案](docs/TechnicalSolution.md)，了解能力、模块与验收场景。
 3. 准备参与开发时，阅读 [开发指南](CLAUDE.md) 与 [AI 编程指南](docs/AiProgrammingGuide.md)。
 
-未来 CLI 的使用入口如下，**这些是设计中的命令示意，当前仓库尚不能执行**：
+常用 CLI 命令（通过 `java -jar oryxos-boot/target/oryxos-boot-1.0.0-SNAPSHOT.jar <cmd>` 或 `./tools/dev/oryxos <cmd>` 执行）：
 
 ```bash
 oryxos init                          # 初始化工作区
+oryxos status                        # 检查工作区配置与锁状态
 oryxos profile create my-agent       # 创建 Agent 目录与模板
-oryxos chat --profile my-agent       # 与指定 Agent 对话
-oryxos serve --port 8080             # 启动 REST API 服务
+oryxos chat --profile my-agent       # 与指定 Agent 多轮对话
+oryxos serve                         # 启动 REST API、调度与 /admin/ 管理台
+oryxos tool list                     # 查看内置与 MCP 工具
 ```
 
-完整命令设计见 [CLI 使用文档](docs/CliGuide.md)。其中部分表述来自历史开发记录，应结合当前仓库状态阅读；当前实际可用的构建和启动方式见上文。
+完整 12 项子命令与运维说明见 [CLI 使用文档](docs/CliGuide.md)。
 
 ## 路线图
 

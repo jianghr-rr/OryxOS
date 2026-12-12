@@ -57,8 +57,16 @@ class PublishedOpenApiTest {
       var actual = p.call("GET", "/v3/api-docs", null, 200);
       var diffs = new ArrayList<String>();
       assertEquals("3.0.3", actual.path("openapi").asText());
-      assertEquals(19, actual.path("paths").findValues("operationId").size());
-      assertEquals(44, actual.path("components").path("schemas").size());
+      // 19 baseline operations + 5 Lesson 30 /api/v1/agents CRUD operations.
+      assertEquals(24, actual.path("paths").findValues("operationId").size());
+      // 44 baseline schemas + 9 Lesson 30 Agent lifecycle DTO/envelope schemas.
+      assertEquals(53, actual.path("components").path("schemas").size());
+      assertFalse(actual.path("paths").path("/api/v1/agents").path("get").isMissingNode());
+      assertFalse(actual.path("paths").path("/api/v1/agents").path("post").isMissingNode());
+      assertFalse(actual.path("paths").path("/api/v1/agents/{name}").path("get").isMissingNode());
+      assertFalse(actual.path("paths").path("/api/v1/agents/{name}").path("put").isMissingNode());
+      assertFalse(
+          actual.path("paths").path("/api/v1/agents/{name}").path("delete").isMissingNode());
       var evidence =
           Path.of(System.getProperty("oryxos.test.evidenceDir")).resolve("published-openapi.json");
       Files.createDirectories(evidence.getParent());

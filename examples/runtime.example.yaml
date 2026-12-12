@@ -43,6 +43,7 @@ tools:
     # Empty allowed_targets denies all HTTP and webhook notify requests.
     allowed_targets:
       - {scheme: https, host: weather.example.invalid, port: 443}
+      - {scheme: https, host: api.open-meteo.com, port: 443}
       - {scheme: https, host: notify.example.invalid, port: 443}
     connect_timeout_seconds: 5
     read_timeout_seconds: 5

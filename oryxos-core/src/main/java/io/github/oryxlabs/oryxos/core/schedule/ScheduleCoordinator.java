@@ -121,6 +121,43 @@ public final class ScheduleCoordinator implements AutoCloseable {
     }
   }
 
+  /**
+   * Runtime unregistration for a single AgentProfile: reconciles persistent state (preserving
+   * historical schedule_events), cancels active timer handles, and removes in-memory definitions.
+   */
+  public void unregisterProfile(AgentProfile profile) {
+    Objects.requireNonNull(profile, "profile");
+    synchronized (registrations) {
+      if (closed) {
+        throw new OryxError("EXECUTION_PAUSED", "Scheduler is closed");
+      }
+      var existingIds =
+          definitions.values().stream()
+              .filter(d -> d.agentName().equals(profile.name()))
+              .map(ScheduleDefinition::id)
+              .toList();
+      if (existingIds.isEmpty()) {
+        return;
+      }
+      var remaining = new LinkedHashMap<String, ScheduleDefinition>();
+      for (var entry : definitions.entrySet()) {
+        if (!entry.getValue().agentName().equals(profile.name())) {
+          remaining.put(entry.getKey(), entry.getValue());
+        }
+      }
+      store.reconcile(List.copyOf(remaining.values()), time.instant());
+      for (String id : existingIds) {
+        generations.remove(id);
+        var oldReg = registrations.remove(id);
+        if (oldReg != null) {
+          oldReg.close();
+        }
+        definitions.remove(id);
+        LOG.info("Unregistered schedule id={} agent={}", id, profile.name());
+      }
+    }
+  }
+
   Map<String, ScheduleTimer.Registration> scheduledTasks() {
     synchronized (registrations) {
       return Map.copyOf(registrations);

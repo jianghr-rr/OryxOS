@@ -37,6 +37,8 @@ class AdminPageContractTest {
       assertTrue(page.body().contains("lang=\"zh-CN\""));
       assertTrue(page.body().contains("type=\"module\""));
       assertTrue(page.body().contains("运行控制台"));
+      assertTrue(page.body().contains("agent-dialog"));
+      assertTrue(page.body().contains("delete-agent-dialog"));
       for (String file :
           List.of("app.js", "ui.js", "api.js", "read-views.js", "control-views.js", "styles.css")) {
         var r = get(base, "/admin/" + file);
@@ -52,6 +54,7 @@ class AdminPageContractTest {
       assertEquals(302, get(base, "/admin").statusCode());
       assertEquals(404, get(base, "/__fixture__/evidence").statusCode());
       assertEquals(200, get(base, "/api/v1/profiles").statusCode());
+      assertEquals(200, get(base, "/api/v1/agents").statusCode());
       assertEquals(0, f.models.get());
     }
   }

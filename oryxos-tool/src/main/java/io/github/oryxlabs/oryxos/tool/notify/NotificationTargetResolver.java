@@ -29,32 +29,42 @@ public final class NotificationTargetResolver {
   }
 
   private final Map<String, Map<String, Target>> targets;
+  private final SecretResolver secrets;
 
   public NotificationTargetResolver(List<AgentProfile> agents, SecretResolver secrets) {
+    this.secrets = Objects.requireNonNull(secrets, "secrets");
     var all = new LinkedHashMap<String, Map<String, Target>>();
     for (var agent : agents) {
-      var local = new LinkedHashMap<String, Target>();
-      agent
-          .notifications()
-          .forEach((name, n) -> {
-            var headers = new LinkedHashMap<String, String>();
-            n.headerReferences().forEach((k, v) -> headers.put(k, secrets.resolve(v)));
-            local.put(
-                name,
-                new Target(
-                    secrets.resolve(n.urlReference()),
-                    Map.copyOf(headers),
-                    n.payload(),
-                    n.acknowledgement(),
-                    n.defaultTarget()));
-          });
-      all.put(agent.name(), Map.copyOf(local));
+      all.put(agent.name(), resolveAgentTargets(agent, secrets));
     }
     targets = Map.copyOf(all);
   }
 
+  private static Map<String, Target> resolveAgentTargets(
+      AgentProfile agent, SecretResolver secrets) {
+    var local = new LinkedHashMap<String, Target>();
+    agent
+        .notifications()
+        .forEach((name, n) -> {
+          var headers = new LinkedHashMap<String, String>();
+          n.headerReferences().forEach((k, v) -> headers.put(k, secrets.resolve(v)));
+          local.put(
+              name,
+              new Target(
+                  secrets.resolve(n.urlReference()),
+                  Map.copyOf(headers),
+                  n.payload(),
+                  n.acknowledgement(),
+                  n.defaultTarget()));
+        });
+    return Map.copyOf(local);
+  }
+
   public Target resolve(AgentProfile agent, Object name) {
-    var allowed = targets.getOrDefault(agent.name(), Map.of());
+    Map<String, Target> allowed = targets.get(agent.name());
+    if (allowed == null || !allowed.keySet().equals(agent.notifications().keySet())) {
+      allowed = resolveAgentTargets(agent, secrets);
+    }
     String target = name instanceof String s ? s : null;
     if (target == null) {
       var defaults = allowed.entrySet().stream().filter(e -> e.getValue().defaultTarget()).toList();

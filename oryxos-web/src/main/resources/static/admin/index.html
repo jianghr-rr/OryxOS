@@ -45,7 +45,7 @@
     <div id="action-notice" class="notice" role="status" aria-live="polite" hidden></div>
     <section id="content" aria-label="当前视图"></section>
     <section id="detail" class="detail" aria-label="记录详情" tabindex="-1" hidden></section>
-    <footer class="page-foot">配置来自工作区文件 · 此页面提供查询与运行控制，不编辑运行配置。</footer>
+    <footer class="page-foot">配置持久化于工作区目录 · 支持查询、运行控制与动态 Agent 管理。</footer>
   </main>
 </div>
 <dialog id="run-dialog" aria-labelledby="run-title">
@@ -56,6 +56,33 @@
     <textarea id="run-content" name="content" rows="7" required placeholder="描述这次希望完成的任务…" aria-describedby="run-help"></textarea>
     <p id="run-help" class="muted">单次任务最多等待 60 秒，内容不超过 32768 UTF-8 字节。关闭页面不会撤销已发出的动作。</p>
     <button id="submit-run" type="submit" class="primary" data-execute>提交一次任务</button>
+  </form>
+</dialog>
+<dialog id="agent-dialog" aria-labelledby="agent-dialog-title">
+  <form id="agent-form">
+    <div class="dialog-heading"><div><p class="eyebrow">AGENT LIFECYCLE</p><h2 id="agent-dialog-title">新建 Agent</h2></div><button id="close-agent" type="button" class="quiet" aria-label="关闭 Agent 表单">关闭</button></div>
+    <div class="form-grid">
+      <label for="agent-name">名称（小写字母/数字/短横线）<input id="agent-name" name="name" required pattern="[a-z0-9][a-z0-9-]{0,63}" maxlength="64" placeholder="例如 daily-greeting" autocomplete="off"></label>
+      <label for="agent-description">描述<input id="agent-description" name="description" placeholder="例如 每天早上向团队群问好" autocomplete="off"></label>
+      <label for="agent-provider-name">模型提供方（留空取系统默认）<input id="agent-provider-name" name="providerName" placeholder="例如 deepseek" autocomplete="off"></label>
+      <label for="agent-provider-model">模型名称（留空取默认）<input id="agent-provider-model" name="model" placeholder="例如 deepseek-chat" autocomplete="off"></label>
+      <label for="agent-tools">允许工具（逗号分隔）<input id="agent-tools" name="tools" placeholder="例如 notify" autocomplete="off"></label>
+      <label for="agent-webhook">Webhook 地址（支持环境变量占位符）<input id="agent-webhook" name="webhookUrl" placeholder="例如 ${TEAM_WEBHOOK_URL}" autocomplete="off"></label>
+      <label for="agent-cron">Cron 表达式（可选，6段）<input id="agent-cron" name="cron" placeholder="例如 0 0 9 * * *" autocomplete="off"></label>
+      <label for="agent-schedule-message">定时触发消息（配置 Cron 时必填）<input id="agent-schedule-message" name="scheduleMessage" placeholder="到点了，按你的技能说明执行。" autocomplete="off"></label>
+    </div>
+    <label for="agent-skill-content">技能说明正文（AGENT.md 正文）</label>
+    <textarea id="agent-skill-content" name="skillContent" rows="7" required placeholder="描述这个 Agent 被触发时应该做什么…"></textarea>
+    <p id="agent-form-help" class="muted">保存后立即落盘并热注册生效，无需重启；定时规则变更会自动先注销旧句柄再注册新句柄。</p>
+    <button id="submit-agent" type="submit" class="primary">保存 Agent</button>
+  </form>
+</dialog>
+<dialog id="delete-agent-dialog" aria-labelledby="delete-agent-title">
+  <form id="delete-agent-form">
+    <div class="dialog-heading"><div><p class="eyebrow">CONFIRM ARCHIVE</p><h2 id="delete-agent-title">确认删除 Agent</h2></div><button id="close-delete-agent" type="button" class="quiet" aria-label="取消删除">取消</button></div>
+    <p id="delete-agent-message" class="muted"></p>
+    <p class="muted">系统将按顺序先注销定时任务、移出运行态目录，再将完整定义目录归档至 <code>.oryxos/archive/</code>（不物理删除，历史审计记录保持可查）。</p>
+    <div class="actions"><button id="confirm-delete-agent" type="submit" class="danger-button">确认删除并归档</button></div>
   </form>
 </dialog>
 <noscript>请启用 JavaScript 以查询同源后端和使用运行控制。</noscript>
