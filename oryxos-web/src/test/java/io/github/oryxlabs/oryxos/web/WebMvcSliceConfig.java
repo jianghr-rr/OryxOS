@@ -1,6 +1,7 @@
 package io.github.oryxlabs.oryxos.web;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.oryxlabs.oryxos.core.runtime.TimeSource;
@@ -40,6 +41,9 @@ class WebMvcSliceConfig {
 
   static void awaitAsyncCompletion(MvcResult result) throws InterruptedException {
     MockHttpServletRequest request = result.getRequest();
+    assertNotNull(
+        request.getAsyncContext(),
+        "Expected servlet async execution to be started before awaiting completion");
     long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
     while (request.isAsyncStarted() && System.nanoTime() < deadline) {
       Thread.sleep(5);
