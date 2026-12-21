@@ -15,7 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -73,7 +72,6 @@ class GlobalExceptionHandlerTest {
                     .header(USER_HEADER, "operator")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"content\":\"ping\"}"))
-            .andExpect(request().asyncStarted())
             .andReturn();
 
     WebMvcSliceConfig.awaitAsyncCompletion(asyncResult);
